@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LyricsOnBar/LyricsOnBar.csproj" />
+    <Project Path="src/TaskbarLyrics.Core/TaskbarLyrics.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TaskbarLyrics.Core.Tests/TaskbarLyrics.Core.Tests.csproj" />
+  </Folder>
+</Solution>

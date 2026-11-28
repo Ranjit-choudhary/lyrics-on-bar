@@ -1,0 +1,148 @@
+<Window x:Class="LyricsOnBar.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lyrics on Bar" Width="700" Height="820" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Icon="Assets/LyricsOnBar.ico">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28" MaxWidth="780">
+
+            <!-- Header -->
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Image Source="Assets/LyricsOnBar.png" Width="52" Height="52" Margin="0,0,14,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Lyrics on Bar" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="Synced lyrics in your taskbar, in letters you can read." Opacity="0.7" />
+                </StackPanel>
+            </Grid>
+            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8D6;" FontSize="20" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="NowPlayingText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="Nothing playing" />
+                        <TextBlock x:Name="NowPlayingDetail" Style="{StaticResource RowHint}" Text="Play something in Spotify or YouTube." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Displays -->
+            <Grid Margin="0,18,0,8">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="Displays" Margin="2,0,0,0" VerticalAlignment="Center" />
+                <Button x:Name="DetectButton" HorizontalAlignment="Right" Padding="12,4" Content="Detect displays" />
+            </Grid>
+            <StackPanel x:Name="DisplaysPanel" />
+
+            <!-- Text -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Text" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Font" />
+                            <TextBlock x:Name="FontPreview" Style="{StaticResource RowHint}" Text="Tum hi ho, ab tum hi ho" FontSize="14" Opacity="0.85" />
+                        </StackPanel>
+                        <ComboBox x:Name="FontBox" Grid.Column="1" Width="240" VerticalAlignment="Center" />
+                    </Grid>
+                    <Separator Margin="0,12" Opacity="0.4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="260" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Size" />
+                            <TextBlock x:Name="SizeHint" Style="{StaticResource RowHint}" />
+                        </StackPanel>
+                        <Slider x:Name="SizeSlider" Grid.Column="1" Minimum="10" Maximum="20" SmallChange="0.5" LargeChange="1" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    </Grid>
+                    <Separator Margin="0,12" Opacity="0.4" />
+                    <WrapPanel>
+                        <CheckBox x:Name="BoldBox" Content="Bold lyrics" Margin="0,0,24,6" />
+                        <CheckBox x:Name="CoverBox" Content="Show album art" Margin="0,0,24,6" />
+                        <CheckBox x:Name="AnimateBox" Content="Animate line changes" Margin="0,0,24,6" />
+                        <CheckBox x:Name="DimBox" Content="Dim when paused" Margin="0,0,24,6" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Lyrics -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Lyrics" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <CheckBox x:Name="RomanizeBox" Content="Write lyrics in English letters" />
+                    <TextBlock Style="{StaticResource RowHint}" Margin="28,2,0,0"
+                               Text="Lyrics in other scripts are written phonetically (तुम ही हो → tum hi ho, 사랑해 → saranghae). This is not a translation." />
+                    <TextBlock Style="{StaticResource RowLabel}" Text="Languages I can read" Margin="0,14,0,0" />
+                    <TextBlock Style="{StaticResource RowHint}" Text="Ticked scripts are shown as they are, without converting to English letters." />
+                    <WrapPanel x:Name="ScriptsPanel" Margin="0,8,0,0" />
+                    <Separator Margin="0,12" Opacity="0.4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Second line" />
+                            <TextBlock Style="{StaticResource RowHint}" Text="The smaller line under the current lyric." />
+                        </StackPanel>
+                        <ComboBox x:Name="SecondLineBox" Grid.Column="1" Width="220" VerticalAlignment="Center" />
+                    </Grid>
+                    <Separator Margin="0,12" Opacity="0.4" />
+                    <TextBlock Style="{StaticResource RowHint}" Margin="0"
+                               Text="Lyrics are searched in this order and the first good synced match wins: LRCLIB → QQ Music → NetEase → Kugou. Hover the bar to fix sync for a song or click a line to jump there." />
+                </StackPanel>
+            </Border>
+
+            <!-- Behaviour -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Behaviour" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <CheckBox x:Name="StartupBox" Content="Start Lyrics on Bar when Windows starts" Margin="0,0,0,8" />
+                    <CheckBox x:Name="HotkeyBox" Content="Ctrl + Alt + L hides or shows the lyrics" Margin="0,0,0,8" />
+                    <CheckBox x:Name="BrowserBox" Content="Also show lyrics for YouTube and other browser music" Margin="0,0,0,8" />
+                    <CheckBox x:Name="PausedBox" Content="Hide completely when music is paused" Margin="0,0,0,8" />
+                    <CheckBox x:Name="FullscreenBox" Content="Hide while a fullscreen app or game is open" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="ShortcutButton" Content="Create desktop shortcut" Padding="14,6" Margin="0,0,8,0" />
+                        <Button x:Name="ClearCacheButton" Content="Clear lyric cache" Padding="14,6" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- About -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="About" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="VersionText" FontWeight="SemiBold" />
+                            <TextBlock x:Name="UpdateText" Style="{StaticResource RowHint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="UpdateButton" Content="Check for updates" Padding="14,6" Margin="0,0,8,0" />
+                            <Button x:Name="GitHubButton" Content="GitHub" Padding="14,6" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox x:Name="AutoUpdateBox" Content="Check for new versions automatically" Margin="0,10,0,0" />
+                    <TextBlock Style="{StaticResource RowHint}" Margin="0,10,0,0"
+                               Text="Lyrics: LRCLIB (community, free), QQ Music, NetEase, Kugou. Romanization: built-in for Indian scripts, Korean, Russian and kana; Google Translate's free endpoint for Japanese kanji, Chinese and Urdu. Lyric-matching engine adapted from the open-source TaskbarLyrics project (MIT)." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

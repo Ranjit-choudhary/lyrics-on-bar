@@ -1,0 +1,89 @@
+using TaskbarLyrics.Core.Abstractions;
+using TaskbarLyrics.Core.Models;
+using TaskbarLyrics.Core.Services;
+
+namespace LyricsOnBar;
+
+/// <summary>
+/// Thin wrapper over the TaskbarLyrics lyric engine: finds synced lyrics (LRCLIB → QQ Music → NetEase → Kugou,
+/// synced beats plain), keeps them in sync with playback, and writes them in English letters.
+/// </summary>
+public sealed class LyricEngine : IDisposable
+{
+    private readonly LyricSyncService _sync;
+    private readonly EnglishReadabilityEnricher _readability;
+    private readonly TrackLyricOffsetStore _offsets = new();
+    private ReadabilityOptions _options = SettingsStore.Current.Readability;
+    private readonly JsonResolvedLyricCache _resolvedCache;
+
+    public LyricEngine()
+    {
+        var sources = new ILyricSource[]
+        {
+            new LrcLibLyricSource(),
+            new QqMusicLyricSource(),
+            new NeteaseLyricSource(),
+            new KugouLyricSource()
+        };
+        _resolvedCache = JsonResolvedLyricCache.CreateDefault();
+        var coordinator = new LyricResolutionCoordinator(
+            sources,
+            [new LyricifyPayloadDecoder()],
+            [new LyricifyPayloadParser()],
+            LyricPipelineCache.CreateDefault(),
+            resolvedLyricCache: _resolvedCache);
+        _readability = new EnglishReadabilityEnricher(
+            () => _options,
+            System.IO.Path.Combine(SettingsStore.Folder, "readability-cache.json"));
+        _sync = new LyricSyncService(
+            coordinator,
+            getTrackLeadTime: (track, source) => TimeSpan.FromMilliseconds(_offsets.GetOffsetMilliseconds(track, source)),
+            enricher: _readability);
+    }
+
+    public string? LyricSource => _sync.CurrentLyricSourceApp;
+    public bool IsSearching => _sync.IsSearching;
+    public LyricDocument? Document => _sync.CurrentDocument;
+
+    public Task<LyricDisplayFrame> GetFrameAsync(NowPlaying? playing) =>
+        _sync.GetDisplayFrameAsync(playing is null
+            ? new PlaybackSnapshot(false, TimeSpan.Zero, null)
+            : new PlaybackSnapshot(playing.IsPlaying, playing.CurrentPosition, playing.Track));
+
+    public void ApplyReadability(ReadabilityOptions options)
+    {
+        if (options == _options) return;
+        _options = options;
+        _sync.RefreshReadability();
+    }
+
+    public int GetOffsetMs(TrackInfo track) =>
+        LyricSource is { } source ? _offsets.GetOffsetMilliseconds(track, source) : 0;
+
+    public async Task NudgeOffsetAsync(TrackInfo track, int deltaMs)
+    {
+        if (LyricSource is not { } source) return;
+        var next = Math.Clamp(_offsets.GetOffsetMilliseconds(track, source) + deltaMs, -10_000, 10_000);
+        await _offsets.SetOffsetAsync(track, source, next);
+    }
+
+    public async Task ResetOffsetAsync(TrackInfo track)
+    {
+        if (LyricSource is { } source) await _offsets.SetOffsetAsync(track, source, 0);
+    }
+
+    /// <summary>Forgets cached lyrics so the current song is searched again.</summary>
+    public void ClearCache()
+    {
+        LyricPipelineCache.ClearDefault();
+        _resolvedCache.Clear();
+        _sync.Reset();
+    }
+
+    public void Dispose()
+    {
+        _sync.Dispose();
+        _readability.Dispose();
+        _offsets.Dispose();
+    }
+}

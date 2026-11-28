@@ -1,0 +1,245 @@
+using System.IO;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using TaskbarLyrics.Core.Models;
+using TaskbarLyrics.Core.Utilities;
+using Windows.Media.Control;
+using Windows.Storage.Streams;
+using MediaManager = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager;
+using MediaSession = Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
+
+namespace LyricsOnBar;
+
+/// <summary>Snapshot of what is playing right now.</summary>
+public sealed record NowPlaying(
+    TrackInfo Track,
+    bool IsPlaying,
+    TimeSpan Position,
+    DateTimeOffset PositionTakenAt,
+    BitmapSource? Cover,
+    string AppName)
+{
+    /// <summary>Playback position extrapolated to "now" (Spotify only reports position on seek/pause).</summary>
+    public TimeSpan CurrentPosition
+    {
+        get
+        {
+            if (!IsPlaying) return Position;
+            var estimate = Position + (DateTimeOffset.UtcNow - PositionTakenAt);
+            return Track.Duration > TimeSpan.Zero && estimate > Track.Duration ? Track.Duration : estimate;
+        }
+    }
+}
+
+/// <summary>
+/// Event-driven watcher over Windows' media sessions (the same source the volume flyout uses).
+/// Prefers Spotify, then other music apps, then browsers (YouTube). No polling of the player.
+/// </summary>
+public sealed class MediaWatcher : IDisposable
+{
+    private readonly Dispatcher _dispatcher;
+    private readonly DispatcherTimer _debounce;
+    private MediaManager? _manager;
+    private readonly HashSet<MediaSession> _hooked = [];
+    private MediaSession? _session;
+    private string? _coverTrackId;
+    private BitmapSource? _cover;
+    private bool _disposed;
+
+    public MediaWatcher(Dispatcher dispatcher)
+    {
+        _dispatcher = dispatcher;
+        _debounce = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(120) };
+        _debounce.Tick += async (_, _) =>
+        {
+            _debounce.Stop();
+            await RefreshAsync();
+        };
+    }
+
+    public NowPlaying? Current { get; private set; }
+
+    /// <summary>Raised on the UI thread when track, play state, position or cover changes.</summary>
+    public event Action<NowPlaying?>? Changed;
+
+    public async Task StartAsync()
+    {
+        _manager = await MediaManager.RequestAsync();
+        _manager.SessionsChanged += (_, _) => Schedule();
+        _manager.CurrentSessionChanged += (_, _) => Schedule();
+        await RefreshAsync();
+    }
+
+    public void Schedule()
+    {
+        if (_disposed) return;
+        _dispatcher.BeginInvoke(() =>
+        {
+            _debounce.Stop();
+            _debounce.Start();
+        });
+    }
+
+    public async Task TogglePlayPauseAsync() { if (_session is { } s) await s.TryTogglePlayPauseAsync(); }
+    public async Task NextAsync() { if (_session is { } s) await s.TrySkipNextAsync(); }
+    public async Task PreviousAsync() { if (_session is { } s) await s.TrySkipPreviousAsync(); }
+
+    public async Task SeekAsync(TimeSpan position)
+    {
+        if (_session is { } s) await s.TryChangePlaybackPositionAsync(position.Ticks);
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_manager is null || _disposed) return;
+        try
+        {
+            var sessions = _manager.GetSessions();
+            foreach (var session in sessions)
+            {
+                if (_hooked.Add(session))
+                {
+                    session.PlaybackInfoChanged += (_, _) => Schedule();
+                    session.MediaPropertiesChanged += (_, _) => Schedule();
+                    session.TimelinePropertiesChanged += (_, _) => Schedule();
+                }
+            }
+
+            _hooked.RemoveWhere(s => !sessions.Contains(s));
+            _session = PickSession(sessions);
+            Current = _session is null ? null : await ReadAsync(_session);
+        }
+        catch
+        {
+            // Sessions vanish when players close; the next event re-scans.
+            Current = null;
+        }
+
+        Changed?.Invoke(Current);
+    }
+
+    private static MediaSession? PickSession(IReadOnlyList<MediaSession> sessions)
+    {
+        var includeBrowsers = SettingsStore.Current.IncludeBrowsers;
+        return sessions
+            .Select(session => (session, info: SafePlayback(session)))
+            .Where(x => includeBrowsers || !IsBrowser(x.session.SourceAppUserModelId))
+            .OrderByDescending(x => x.info?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            .ThenByDescending(x => IsSpotify(x.session.SourceAppUserModelId))
+            .ThenBy(x => IsBrowser(x.session.SourceAppUserModelId))
+            .Select(x => x.session)
+            .FirstOrDefault();
+    }
+
+    private static GlobalSystemMediaTransportControlsSessionPlaybackInfo? SafePlayback(MediaSession session)
+    {
+        try { return session.GetPlaybackInfo(); } catch { return null; }
+    }
+
+    private async Task<NowPlaying?> ReadAsync(MediaSession session)
+    {
+        var props = await session.TryGetMediaPropertiesAsync();
+        if (props is null || string.IsNullOrWhiteSpace(props.Title)) return null;
+
+        var aumid = session.SourceAppUserModelId ?? string.Empty;
+        var appName = FriendlyAppName(aumid);
+        var title = props.Title.Trim();
+        var artist = (props.Artist ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(artist)) artist = (props.AlbumArtist ?? string.Empty).Trim();
+        if (appName == "Browser")
+        {
+            (title, artist) = BrowserTitleCleaner.Clean(title, artist);
+        }
+
+        // Spotify tags Bollywood/OST songs as 'Song [From "Movie"]'; lyric sites list them as just 'Song'.
+        title = StripSoundtrackTag(title);
+
+        var timeline = session.GetTimelineProperties();
+        var playback = session.GetPlaybackInfo();
+        var duration = timeline.EndTime - timeline.StartTime;
+        if (duration < TimeSpan.Zero) duration = TimeSpan.Zero;
+        var isPlaying = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+
+        var position = timeline.Position - timeline.StartTime;
+        var takenAt = timeline.LastUpdatedTime;
+        if (takenAt == default || takenAt > DateTimeOffset.UtcNow) takenAt = DateTimeOffset.UtcNow;
+
+        var trackId = $"{appName}|{title}|{artist}";
+        var track = new TrackInfo(trackId, title, artist, (props.AlbumTitle ?? string.Empty).Trim(), appName, duration);
+
+        if (_coverTrackId != trackId)
+        {
+            _coverTrackId = trackId;
+            _cover = await ReadCoverAsync(props.Thumbnail);
+        }
+        else if (_cover is null && props.Thumbnail is not null)
+        {
+            _cover = await ReadCoverAsync(props.Thumbnail);
+        }
+
+        return new NowPlaying(track, isPlaying, position, takenAt, _cover, appName);
+    }
+
+    private static async Task<BitmapSource?> ReadCoverAsync(IRandomAccessStreamReference? reference)
+    {
+        if (reference is null) return null;
+        try
+        {
+            using var stream = await reference.OpenReadAsync();
+            using var managed = stream.AsStreamForRead();
+            using var copy = new MemoryStream();
+            await managed.CopyToAsync(copy);
+            copy.Position = 0;
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 192;
+            image.StreamSource = copy;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SoundtrackTag = new(
+        @"\s*(?:[\(\[]\s*From\s+[""“'][^""”']+[""”']\s*[\)\]]|-\s*From\s+[""“'][^""”']+[""”'])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    internal static string StripSoundtrackTag(string title)
+    {
+        var cleaned = SoundtrackTag.Replace(title, string.Empty).Trim();
+        return cleaned.Length > 0 ? cleaned : title;
+    }
+
+    public static bool IsSpotify(string? aumid) =>
+        aumid?.Contains("spotify", StringComparison.OrdinalIgnoreCase) == true;
+
+    public static bool IsBrowser(string? aumid) =>
+        aumid is not null &&
+        (aumid.Contains("chrome", StringComparison.OrdinalIgnoreCase) ||
+         aumid.Contains("msedge", StringComparison.OrdinalIgnoreCase) ||
+         aumid.Contains("firefox", StringComparison.OrdinalIgnoreCase) ||
+         aumid.Contains("brave", StringComparison.OrdinalIgnoreCase) ||
+         aumid.Contains("opera", StringComparison.OrdinalIgnoreCase) ||
+         aumid.Contains("vivaldi", StringComparison.OrdinalIgnoreCase));
+
+    private static string FriendlyAppName(string aumid)
+    {
+        if (IsSpotify(aumid)) return "Spotify";
+        if (IsBrowser(aumid)) return "Browser";
+        if (aumid.Contains("AppleMusic", StringComparison.OrdinalIgnoreCase)) return "AppleMusic";
+        if (aumid.Contains("ZuneMusic", StringComparison.OrdinalIgnoreCase)) return "Media Player";
+        var name = aumid.Split('!')[0];
+        return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _debounce.Stop();
+    }
+}

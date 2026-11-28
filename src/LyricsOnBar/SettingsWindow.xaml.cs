@@ -1,0 +1,334 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace LyricsOnBar;
+
+public partial class SettingsWindow : Window
+{
+    private bool _loading;
+    private string _displaySignature = string.Empty;
+    private readonly Dictionary<string, DisplayControls> _displayControls = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CheckBox> _scriptBoxes = new(StringComparer.Ordinal);
+
+    private sealed record DisplayControls(
+        CheckBox Enabled, RadioButton Left, RadioButton Center, RadioButton Right,
+        Slider Offset, TextBlock OffsetHint, Slider Width, TextBlock WidthHint, FrameworkElement Details);
+
+    private static readonly (SecondLine Value, string Label)[] SecondLineOptions =
+    [
+        (SecondLine.None, "Next lyric line"),
+        (SecondLine.EnglishMeaning, "English meaning"),
+        (SecondLine.Original, "Original script")
+    ];
+
+    public SettingsWindow()
+    {
+        InitializeComponent();
+        SecondLineBox.ItemsSource = SecondLineOptions.Select(o => o.Label).ToList();
+        FontBox.ItemsSource = Fonts.SystemFontFamilies
+            .Select(f => f.Source)
+            .Where(name => !name.StartsWith('@'))
+            .Distinct()
+            .OrderBy(name => name)
+            .ToList();
+        foreach (var script in Settings.Scripts)
+        {
+            var box = new CheckBox { Content = $"{script.Name}  {script.Sample}", Margin = new Thickness(0, 0, 12, 8), Width = 300 };
+            var code = script.Code;
+            box.Click += (_, _) => Set(s =>
+            {
+                s.ReadableScripts.Remove(code);
+                if (box.IsChecked == true) s.ReadableScripts.Add(code);
+            });
+            _scriptBoxes[code] = box;
+            ScriptsPanel.Children.Add(box);
+        }
+
+        VersionText.Text = $"Lyrics on Bar {UpdateChecker.CurrentVersion.ToString(3)}";
+        UpdateText.Text = ((App)Application.Current).AvailableUpdate is { } update
+            ? $"Version {update.Version} is available."
+            : "Free and open source.";
+        Load(SettingsStore.Current);
+        Wire();
+        SettingsStore.Changed += OnSettingsChanged;
+        Closed += (_, _) => SettingsStore.Changed -= OnSettingsChanged;
+    }
+
+    public void SetNowPlaying(NowPlaying? playing, string? lyricSource, bool searching)
+    {
+        if (playing is null)
+        {
+            NowPlayingText.Text = "Nothing playing";
+            NowPlayingDetail.Text = "Play something in Spotify or YouTube.";
+            return;
+        }
+
+        NowPlayingText.Text = $"{playing.Track.Title} — {playing.Track.Artist}";
+        NowPlayingDetail.Text = searching ? $"{playing.AppName} · searching lyrics…"
+            : lyricSource is null ? $"{playing.AppName} · no synced lyrics found"
+            : $"{playing.AppName} · lyrics from {lyricSource}";
+    }
+
+    /// <summary>Called by the app after it re-detects monitors.</summary>
+    public void RefreshDisplays()
+    {
+        if (!_loading) Load(SettingsStore.Current);
+    }
+
+    private void OnSettingsChanged(Settings previous, Settings next)
+    {
+        // Another surface (right-click menu, tray) changed something: reflect it here.
+        if (!_loading) Load(next);
+    }
+
+    private void Load(Settings s)
+    {
+        _loading = true;
+        try
+        {
+            BuildDisplays(s);
+            FontBox.SelectedItem = (FontBox.ItemsSource as List<string>)?.FirstOrDefault(f => f == s.FontFamily);
+            SizeSlider.Value = s.FontSize;
+            BoldBox.IsChecked = s.BoldLyrics;
+            CoverBox.IsChecked = s.ShowAlbumArt;
+            AnimateBox.IsChecked = s.AnimateLines;
+            DimBox.IsChecked = s.DimWhenPaused;
+            RomanizeBox.IsChecked = s.Romanize;
+            foreach (var (code, box) in _scriptBoxes)
+            {
+                box.IsChecked = s.ReadableScripts.Contains(code);
+                box.IsEnabled = s.Romanize;
+            }
+
+            SecondLineBox.SelectedIndex = Array.FindIndex(SecondLineOptions, o => o.Value == s.SecondLine);
+            StartupBox.IsChecked = s.StartWithWindows;
+            HotkeyBox.IsChecked = s.HotkeyEnabled;
+            BrowserBox.IsChecked = s.IncludeBrowsers;
+            PausedBox.IsChecked = s.HideWhenPaused;
+            FullscreenBox.IsChecked = s.HideInFullscreen;
+            AutoUpdateBox.IsChecked = s.CheckForUpdates;
+            FontPreview.FontFamily = new FontFamily(s.FontFamily);
+            SizeHint.Text = $"{s.FontSize:0.#} pt";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // ---------------- Per-display cards ----------------
+
+    private void BuildDisplays(Settings s)
+    {
+        var displays = ((App)Application.Current).CurrentDisplays;
+        var signature = string.Join(';', displays.Select(d => $"{d.Id}|{d.Taskbar is not null}|{s.LayoutFor(d.Id)?.Enabled}"));
+        if (signature != _displaySignature)
+        {
+            _displaySignature = signature;
+            _displayControls.Clear();
+            DisplaysPanel.Children.Clear();
+            for (var i = 0; i < displays.Count; i++)
+            {
+                DisplaysPanel.Children.Add(BuildDisplayCard(displays[i], i + 1, s.LayoutFor(displays[i].Id)));
+            }
+
+            if (displays.Count == 0)
+            {
+                DisplaysPanel.Children.Add(new Border
+                {
+                    Style = (Style)FindResource("CardBorder"),
+                    Child = new TextBlock { Text = "No displays detected.", Opacity = 0.7 }
+                });
+            }
+        }
+
+        foreach (var (id, c) in _displayControls)
+        {
+            if (s.LayoutFor(id) is not { } layout) continue;
+            c.Enabled.IsChecked = layout.Enabled;
+            c.Left.IsChecked = layout.Anchor == TaskbarAnchor.Left;
+            c.Center.IsChecked = layout.Anchor == TaskbarAnchor.Center;
+            c.Right.IsChecked = layout.Anchor == TaskbarAnchor.Right;
+            c.Offset.Value = layout.Offset;
+            c.Width.Value = layout.Width;
+            c.OffsetHint.Text = layout.Offset == 0 ? "Snapped to the chosen side" : $"Moved {Math.Abs(layout.Offset):0} px {(layout.Offset < 0 ? "left" : "right")}";
+            c.WidthHint.Text = $"{layout.Width:0} px wide";
+            c.Details.Visibility = layout.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private Border BuildDisplayCard(DisplayInfo display, int number, DisplayLayout? layout)
+    {
+        var id = display.Id;
+        var card = new Border { Style = (Style)FindResource("CardBorder") };
+        var root = new StackPanel();
+        card.Child = root;
+
+        var header = new Grid();
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var title = new StackPanel();
+        title.Children.Add(new TextBlock { Text = display.Label(number), FontSize = 14, FontWeight = FontWeights.SemiBold });
+        title.Children.Add(new TextBlock
+        {
+            Text = display.Taskbar is null
+                ? "Windows isn't showing a taskbar on this display (Settings → Personalization → Taskbar → show on all displays)."
+                : $"Scale {display.Scale * 100:0}%  ·  {(display.Taskbar.TaskbarRect.Top <= display.Bounds.Top ? "taskbar at the top" : "taskbar at the bottom")}",
+            Style = (Style)FindResource("RowHint")
+        });
+        header.Children.Add(title);
+        var enabled = new CheckBox { Content = "Show lyrics here", VerticalAlignment = VerticalAlignment.Center, IsEnabled = display.Taskbar is not null };
+        Grid.SetColumn(enabled, 1);
+        header.Children.Add(enabled);
+        root.Children.Add(header);
+
+        var details = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+        root.Children.Add(details);
+
+        var anchorRow = Row("Position on the taskbar", "Right sits next to the clock and tray icons.", out var anchorHost);
+        var anchors = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var group = "anchor-" + number;
+        var left = new RadioButton { Content = "Left", GroupName = group, Margin = new Thickness(0, 0, 12, 0) };
+        var center = new RadioButton { Content = "Center", GroupName = group, Margin = new Thickness(0, 0, 12, 0) };
+        var right = new RadioButton { Content = "Right", GroupName = group };
+        anchors.Children.Add(left);
+        anchors.Children.Add(center);
+        anchors.Children.Add(right);
+        anchorHost.Child = anchors;
+        details.Children.Add(anchorRow);
+        details.Children.Add(new Separator { Margin = new Thickness(0, 10, 0, 10), Opacity = 0.4 });
+
+        var offsetRow = Row("Fine-tune position", string.Empty, out var offsetHost, out var offsetHint);
+        var offset = new Slider { Minimum = -900, Maximum = 900, SmallChange = 4, LargeChange = 40, Width = 260, VerticalAlignment = VerticalAlignment.Center };
+        offsetHost.Child = offset;
+        details.Children.Add(offsetRow);
+        details.Children.Add(new Separator { Margin = new Thickness(0, 10, 0, 10), Opacity = 0.4 });
+
+        var widthRow = Row("Width", string.Empty, out var widthHost, out var widthHint);
+        var width = new Slider { Minimum = 200, Maximum = 900, SmallChange = 10, LargeChange = 50, Width = 260, VerticalAlignment = VerticalAlignment.Center };
+        widthHost.Child = width;
+        details.Children.Add(widthRow);
+
+        var reset = new Button { Content = "Reset position", Padding = new Thickness(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0) };
+        details.Children.Add(reset);
+
+        void Layout(Action<DisplayLayout> change) => Set(s =>
+        {
+            if (s.LayoutFor(id) is { } l) change(l);
+        });
+
+        enabled.Click += (_, _) => Layout(l => l.Enabled = enabled.IsChecked == true);
+        left.Checked += (_, _) => Layout(l => l.Anchor = TaskbarAnchor.Left);
+        center.Checked += (_, _) => Layout(l => l.Anchor = TaskbarAnchor.Center);
+        right.Checked += (_, _) => Layout(l => l.Anchor = TaskbarAnchor.Right);
+        offset.ValueChanged += (_, e) => Layout(l => l.Offset = Math.Round(e.NewValue));
+        width.ValueChanged += (_, e) => Layout(l => l.Width = Math.Round(e.NewValue));
+        reset.Click += (_, _) => Layout(l => { l.Anchor = TaskbarAnchor.Right; l.Offset = 0; l.Width = 380; });
+
+        _displayControls[id] = new DisplayControls(enabled, left, center, right, offset, offsetHint, width, widthHint, details);
+        details.Visibility = layout?.Enabled == true ? Visibility.Visible : Visibility.Collapsed;
+        return card;
+    }
+
+    private Grid Row(string label, string hint, out Border host) => Row(label, hint, out host, out _);
+
+    private Grid Row(string label, string hint, out Border host, out TextBlock hintBlock)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("RowLabel") });
+        hintBlock = new TextBlock { Text = hint, Style = (Style)FindResource("RowHint") };
+        text.Children.Add(hintBlock);
+        grid.Children.Add(text);
+        host = new Border();
+        Grid.SetColumn(host, 1);
+        grid.Children.Add(host);
+        return grid;
+    }
+
+    // ---------------- Other controls ----------------
+
+    private void Wire()
+    {
+        DetectButton.Click += (_, _) =>
+        {
+            _displaySignature = string.Empty;
+            ((App)Application.Current).RedetectDisplays();
+            Load(SettingsStore.Current);
+            DetectButton.Content = $"Found {((App)Application.Current).CurrentDisplays.Count} display(s) ✓";
+        };
+        FontBox.SelectionChanged += (_, _) =>
+        {
+            if (FontBox.SelectedItem is string font) Set(s => s.FontFamily = font);
+        };
+        SizeSlider.ValueChanged += (_, e) => Set(s => s.FontSize = e.NewValue);
+        BoldBox.Click += (_, _) => Set(s => s.BoldLyrics = BoldBox.IsChecked == true);
+        CoverBox.Click += (_, _) => Set(s => s.ShowAlbumArt = CoverBox.IsChecked == true);
+        AnimateBox.Click += (_, _) => Set(s => s.AnimateLines = AnimateBox.IsChecked == true);
+        DimBox.Click += (_, _) => Set(s => s.DimWhenPaused = DimBox.IsChecked == true);
+        RomanizeBox.Click += (_, _) => Set(s => s.Romanize = RomanizeBox.IsChecked == true);
+        SecondLineBox.SelectionChanged += (_, _) => Set(s => s.SecondLine = SecondLineOptions[Math.Max(0, SecondLineBox.SelectedIndex)].Value);
+        StartupBox.Click += (_, _) => Set(s => s.StartWithWindows = StartupBox.IsChecked == true);
+        HotkeyBox.Click += (_, _) => Set(s => s.HotkeyEnabled = HotkeyBox.IsChecked == true);
+        BrowserBox.Click += (_, _) => Set(s => s.IncludeBrowsers = BrowserBox.IsChecked == true);
+        PausedBox.Click += (_, _) => Set(s => s.HideWhenPaused = PausedBox.IsChecked == true);
+        FullscreenBox.Click += (_, _) => Set(s => s.HideInFullscreen = FullscreenBox.IsChecked == true);
+        AutoUpdateBox.Click += (_, _) => Set(s => s.CheckForUpdates = AutoUpdateBox.IsChecked == true);
+        ShortcutButton.Click += (_, _) =>
+        {
+            var ok = SystemIntegration.CreateDesktopShortcut();
+            ShortcutButton.Content = ok ? "Shortcut created ✓" : "Couldn't create shortcut";
+        };
+        ClearCacheButton.Click += (_, _) =>
+        {
+            ((App)Application.Current).ClearLyricCache();
+            ClearCacheButton.Content = "Cache cleared ✓";
+        };
+        UpdateButton.Click += async (_, _) =>
+        {
+            UpdateButton.IsEnabled = false;
+            UpdateText.Text = "Checking…";
+            var result = await ((App)Application.Current).CheckForUpdatesAsync(silent: false);
+            UpdateButton.IsEnabled = true;
+            if (result is null)
+            {
+                UpdateText.Text = "Couldn't reach GitHub. Try again later.";
+            }
+            else if (result.IsNewer)
+            {
+                UpdateText.Text = $"Version {result.Version} is available — opening the download page.";
+                OpenUrl(result.PageUrl);
+            }
+            else
+            {
+                UpdateText.Text = "You have the latest version.";
+            }
+        };
+        GitHubButton.Click += (_, _) => OpenUrl($"https://github.com/{UpdateChecker.Repository}");
+    }
+
+    private static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    private void Set(Action<Settings> change)
+    {
+        if (_loading) return;
+        _loading = true;
+        try
+        {
+            SettingsStore.Update(change);
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        Load(SettingsStore.Current);
+    }
+}
