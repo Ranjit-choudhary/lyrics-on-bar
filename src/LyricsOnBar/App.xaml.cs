@@ -905,11 +905,25 @@ public partial class App : Application
             buttonWasDown = down;
             Native.GetCursorPos(out var at);
             Native.GetWindowRect(popup, out var r);
-            var inside = at.X >= r.Left && at.X < r.Right && at.Y >= r.Top && at.Y < r.Bottom;
+            var inside = at.X >= r.Left && at.X < r.Right && at.Y >= r.Top && at.Y < r.Bottom || InOpenSubmenu(menu, at);
             var foreground = Native.GetForegroundWindow();
             var otherWindowInFront = foreground != startForeground && foreground != popup && foreground != IntPtr.Zero && !IsOwnWindow(foreground);
             if ((pressed && !inside) || otherWindowInFront) menu.IsOpen = false;
         };
+    }
+
+    /// <summary>True when the pointer is over a side list (like Second line's) that is open from this menu.</summary>
+    private static bool InOpenSubmenu(ContextMenu menu, Native.POINT at)
+    {
+        foreach (var item in menu.Items.OfType<MenuItem>())
+        {
+            if (!item.IsSubmenuOpen || item.Template?.FindName("PART_Popup", item) is not System.Windows.Controls.Primitives.Popup { Child: { } child }) continue;
+            if (PresentationSource.FromVisual(child) is not System.Windows.Interop.HwndSource source) continue;
+            Native.GetWindowRect(source.Handle, out var r);
+            if (at.X >= r.Left && at.X < r.Right && at.Y >= r.Top && at.Y < r.Bottom) return true;
+        }
+
+        return false;
     }
 
     private static bool IsOwnWindow(IntPtr hwnd)
@@ -943,14 +957,20 @@ public partial class App : Application
         }
 
         var modes = new[] { (SecondLine.None, "Next line"), (SecondLine.EnglishMeaning, "English meaning"), (SecondLine.Original, "Original script") };
-        var second = Item("Second line", () => { }, hint: modes.First(m => m.Item1 == s.SecondLine).Item2 + "  ›");
-        second.StaysOpenOnClick = true;
-        second.Click += (_, _) =>
+        // Second line: opens a small list to the side; the current choice has a tick.
+        var second = new MenuItem
         {
-            var index = (Array.FindIndex(modes, m => m.Item1 == SettingsStore.Current.SecondLine) + 1) % modes.Length;
-            SettingsStore.Update(x => x.SecondLine = modes[index].Item1);
-            second.InputGestureText = modes[index].Item2 + "  ›";
+            Header = "Second line",
+            InputGestureText = modes.First(m => m.Item1 == s.SecondLine).Item2,
+            Style = (Style)FindResource("FlatSubmenuItem")
         };
+        foreach (var (mode, name) in modes)
+        {
+            var choice = Item(name, () => SettingsStore.Update(x => x.SecondLine = mode), hint: mode == s.SecondLine ? "✓" : null);
+            if (mode == s.SecondLine) choice.FontWeight = FontWeights.SemiBold;
+            second.Items.Add(choice);
+        }
+
         menu.Items.Add(second);
 
         var romanize = Item("English letters", () => { }, hint: s.Romanize ? "On" : "Off");
