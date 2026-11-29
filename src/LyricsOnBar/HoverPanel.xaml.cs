@@ -59,8 +59,8 @@ public partial class HoverPanel : Window
     {
         _anchor = null;
         if (!IsVisible) Show();
-        Native.GetWindowRect(_hwnd, out var self);
-        Native.PlaceTopmost(_hwnd, x, y, self.Width, self.Height);
+        var (width, height) = PixelSize();
+        Native.PlaceTopmost(_hwnd, x, y, width, height);
     }
 
     /// <summary>Top-left corner of the window in screen pixels.</summary>
@@ -95,10 +95,10 @@ public partial class HoverPanel : Window
     private void Place(WidgetWindow anchor)
     {
         if (anchor.Bar is not { } bar || anchor.Handle == IntPtr.Zero || _hwnd == IntPtr.Zero) return;
-        Native.GetWindowRect(_hwnd, out var self);
         var pill = anchor.ContentScreenRect();
-        var width = self.Width;
-        var height = self.Height;
+        // Size from WPF's layout, not the window rectangle: when a new song changes the panel's height, this runs
+        // before Windows has resized the window, and the old height would leave a gap (or an overlap) at the bar.
+        var (width, height) = PixelSize();
         if (!bar.IsHorizontal)
         {
             // Side taskbar: open beside the bar, bottom-aligned with it, on the desktop side.
@@ -115,6 +115,15 @@ public partial class HoverPanel : Window
         var shadow = (int)(8 * bar.Scale);
         var y = topTaskbar ? bar.TaskbarRect.Bottom - shadow : bar.TaskbarRect.Top - height + shadow;
         Native.PlaceTopmost(_hwnd, x, y, width, height);
+    }
+
+    private (int Width, int Height) PixelSize()
+    {
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+        if (ActualWidth > 0 && ActualHeight > 0)
+            return ((int)Math.Ceiling(ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY));
+        Native.GetWindowRect(_hwnd, out var self);
+        return (self.Width, self.Height);
     }
 
     public new void Hide()

@@ -22,7 +22,7 @@ public static class SpotifyAccount
     public static readonly string RedirectUri = $"http://127.0.0.1:{Port}/callback";
     private const string Scopes = "user-library-read user-library-modify user-read-currently-playing";
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 1024 * 1024 };
     private static string TokenPath => Path.Combine(SettingsStore.Folder, "spotify.dat");
     private static readonly SemaphoreSlim TokenLock = new(1, 1);
     private static Tokens? _tokens;

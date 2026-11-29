@@ -12,7 +12,7 @@ namespace LyricsOnBar;
 /// </summary>
 internal static class CoverLookup
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
     private static readonly Dictionary<string, BitmapSource?> Cache = new();
 
     public static async Task<BitmapSource?> FindAsync(string title, string artist)
@@ -33,6 +33,13 @@ internal static class CoverLookup
                 if (!Similar(name, title) || (firstArtist.Length > 0 && !Similar(by, firstArtist))) continue;
                 url = item.TryGetProperty("artworkUrl100", out var art) ? art.GetString() : null;
                 if (url is not null) break;
+            }
+
+            // Only download pictures from Apple's own image servers.
+            if (url is not null && (!Uri.TryCreate(url, UriKind.Absolute, out var artUri) || artUri.Scheme != Uri.UriSchemeHttps ||
+                                    !artUri.Host.EndsWith(".mzstatic.com", StringComparison.OrdinalIgnoreCase)))
+            {
+                url = null;
             }
 
             if (url is not null)

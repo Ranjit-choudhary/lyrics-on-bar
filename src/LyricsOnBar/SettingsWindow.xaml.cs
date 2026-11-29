@@ -29,6 +29,8 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        NavList.SelectionChanged += (_, _) => ShowPage((NavList.SelectedItem as ListBoxItem)?.Tag as string ?? "General");
+        NavList.SelectedIndex = 0;
         SecondLineBox.ItemsSource = SecondLineOptions.Select(o => o.Label).ToList();
         FontBox.ItemsSource = Fonts.SystemFontFamilies
             .Select(f => f.Source)
@@ -134,7 +136,7 @@ public partial class SettingsWindow : Window
             SyncBox.IsChecked = s.ShowSyncControls;
             SyncHint.Text = s.ShowSyncControls
                 ? "The −  0.00 s  + buttons nudge this song's lyrics by a quarter second."
-                : "Hidden from the panel. Sync is still in the right-click menu on the bar.";
+                : "Off. Lyrics running early or late? Turn this on, or use Sync in the right-click menu on the bar.";
             TitleMatchBox.IsChecked = s.TitleMatchFallback;
             UpdateRecognizeUi(s);
             RomanizeBox.IsChecked = s.Romanize;
@@ -337,6 +339,12 @@ public partial class SettingsWindow : Window
         FullscreenBox.Click += (_, _) => Set(s => s.HideInFullscreen = FullscreenBox.IsChecked == true);
         AutoUpdateBox.Click += (_, _) => Set(s => s.CheckForUpdates = AutoUpdateBox.IsChecked == true);
         PrivacyButton.Click += (_, _) => OpenUrl("https://github.com/Ranjit-choudhary/lyrics-on-bar/blob/main/PRIVACY.md");
+        SiteButton.Click += (_, _) => OpenUrl("https://ranjit.cc");
+        ProfileButton.Click += (_, _) => OpenUrl("https://github.com/Ranjit-choudhary");
+        EmailButton.Click += (_, _) =>
+        {
+            try { Clipboard.SetText("ranjit.choudhary0123@gmail.com"); EmailButton.Content = "Email copied"; } catch { }
+        };
         WireSpotify();
         if (SystemIntegration.IsPackaged)
         {
@@ -419,6 +427,27 @@ public partial class SettingsWindow : Window
             ModelProgress.Visibility = Visibility.Collapsed;
             UpdateRecognizeUi(SettingsStore.Current);
         }
+    }
+
+    // ---------- Pages ----------
+    /// <summary>Shows one page of the left menu: General, Appearance, Lyrics, Advanced or About.</summary>
+    public void ShowPage(string name)
+    {
+        foreach (var (page, tag) in new (FrameworkElement, string)[]
+                 {
+                     (PageGeneral, "General"), (PageAppearance, "Appearance"), (PageLyrics, "Lyrics"),
+                     (PageAdvanced, "Advanced"), (PageAbout, "About")
+                 })
+        {
+            page.Visibility = tag == name ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        foreach (ListBoxItem item in NavList.Items)
+        {
+            if ((string)item.Tag == name && !ReferenceEquals(NavList.SelectedItem, item)) NavList.SelectedItem = item;
+        }
+
+        PageScroller.ScrollToTop();
     }
 
     // ---------- Accent colour ----------
@@ -522,9 +551,14 @@ public partial class SettingsWindow : Window
             : "Not connected. The heart in the hover panel needs your Spotify account.");
     }
 
-    private static void OpenUrl(string url)
+    /// <summary>
+    /// Opens a web page in the browser. Only https addresses are opened: Windows would also "open" a file path or a
+    /// program name passed here, so anything else (for example from a tampered update reply) is refused.
+    /// </summary>
+    internal static void OpenUrl(string url)
     {
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return;
+        try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
     }
 
     private void Set(Action<Settings> change)

@@ -853,7 +853,7 @@ public partial class App : Application
             case "resetoffset" when track is not null: await _engine.ResetOffsetAsync(track); break;
             case "settings": _hover?.Hide(); OpenSettings(); break;
             case "pin": PinFloating(); break;
-            case "spotify-connect": _hover?.Hide(); OpenSettings(); break;
+            case "spotify-connect": _hover?.Hide(); OpenSettings(); _settingsWindow?.ShowPage("Advanced"); break;
             case "like": await ToggleLikeAsync(); break;
         }
 

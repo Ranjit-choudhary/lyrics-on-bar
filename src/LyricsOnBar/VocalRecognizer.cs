@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using NAudio.Wave;
@@ -44,6 +44,8 @@ public sealed partial class VocalRecognizer : IDisposable
     /// <summary>Official whisper.cpp model repository (redirects to Hugging Face's CDN).</summary>
     private const string ModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin";
     private const long ExpectedModelBytes = 59_707_625;
+    // SHA-256 that Hugging Face publishes for this file; a damaged or swapped download is thrown away.
+    private const string ExpectedModelSha256 = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898";
 
     /// <summary>Downloads the ~57 MB speech model once, with one retry, and checks it arrived whole.</summary>
     public static async Task DownloadModelAsync(IProgress<double>? progress, CancellationToken cancellationToken)
@@ -70,10 +72,22 @@ public sealed partial class VocalRecognizer : IDisposable
                     {
                         await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                         total += read;
+                        if (total > ExpectedModelBytes) throw new IOException("The download is larger than the speech model should be.");
                         progress?.Report(total / (double)length);
                     }
 
                     if (reported is { } size && total < size) throw new IOException($"Download stopped early ({total:N0} of {size:N0} bytes).");
+                }
+
+                await using (var check = File.OpenRead(temp))
+                {
+                    var hash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(check, cancellationToken));
+                    if (!hash.Equals(ExpectedModelSha256, StringComparison.OrdinalIgnoreCase))
+                    {
+                        check.Close();
+                        File.Delete(temp);
+                        throw new IOException("The downloaded speech model didn't match the published file, so it was deleted.");
+                    }
                 }
 
                 File.Move(temp, ModelPath, overwrite: true);

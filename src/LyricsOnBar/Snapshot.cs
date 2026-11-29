@@ -12,15 +12,16 @@ internal static class Snapshot
     public static void Run(string folder)
     {
         Directory.CreateDirectory(folder);
+        PlayerCard.AnimationsEnabled = false; // still frames
         var app = (App)Application.Current;
         app.DetectDisplaysOnly();
         var s = SettingsStore.Current;
 
         foreach (var (name, controls, sync) in new[]
                  {
-                     ("hover-top", PanelControls.Top, true),
-                     ("hover-bottom", PanelControls.Bottom, true),
-                     ("hover-top-nosync", PanelControls.Top, false)
+                     ("hover-top", PanelControls.Top, false),
+                     ("hover-bottom", PanelControls.Bottom, false),
+                     ("hover-top-sync", PanelControls.Top, true)
                  })
         {
             var copy = s.Clone();
@@ -48,12 +49,12 @@ internal static class Snapshot
 
         foreach (var (name, main, sub) in new[]
                  {
-                     ("widget-short", "kyunki tum hi ho", "tere bina kya wajood mera"),
-                     ("widget-long", "to khud se hi ho jaayenge judaa, tujhse juda gar ho jaayenge", "kyunki tum hi ho")
+                     ("widget-short", "baarish mein chalte hain hum", "roshni bikhri hai har taraf"),
+                     ("widget-long", "shehar ki galiyon mein baarish, roshni bikhri hai har taraf", "dil ki baatein keh do aaj")
                  })
         {
             var widget = new WidgetWindow { Left = -20000, Top = -20000 };
-            widget.Show(new LyricView(main, sub, null, false, Track: "Tum Hi Ho · Arijit Singh"));
+            widget.Show(new LyricView(main, sub, PreviewSamples.Cover, false, Track: "Monsoon Lights · Tara & The Tides"));
             if (name == "widget-short")
             {
                 // Same bar with the pointer over it: second line shows song · artist.
@@ -95,10 +96,15 @@ internal static class Snapshot
         Save(menuWindow, Path.Combine(folder, "menu.png"));
         menuWindow.Close();
 
-        var settings = new SettingsWindow { Left = -20000, Top = -20000, Height = 3200 };
+        var settings = new SettingsWindow { Left = -20000, Top = -20000, Width = 900, Height = 820 };
         settings.Show();
         settings.SetNowPlaying(PreviewSamples.Playing, "LRCLIB", false);
-        Save(settings, Path.Combine(folder, "settings.png"));
+        foreach (var page in new[] { "General", "Appearance", "Lyrics", "Advanced", "About" })
+        {
+            settings.ShowPage(page);
+            Save(settings, Path.Combine(folder, $"settings-{page.ToLowerInvariant()}.png"));
+        }
+
         settings.Close();
     }
 

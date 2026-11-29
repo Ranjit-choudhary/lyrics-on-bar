@@ -24,6 +24,8 @@ internal static class UpdateChecker
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var tag = json.RootElement.GetProperty("tag_name").GetString() ?? string.Empty;
             var page = json.RootElement.TryGetProperty("html_url", out var url) ? url.GetString() ?? ReleasesPage : ReleasesPage;
+            // Only follow links back to this project's own GitHub pages.
+            if (!page.StartsWith($"https://github.com/{Repository}/", StringComparison.OrdinalIgnoreCase)) page = ReleasesPage;
             var text = tag.TrimStart('v', 'V');
             if (!Version.TryParse(text, out var latest)) return null;
             var current = CurrentVersion;

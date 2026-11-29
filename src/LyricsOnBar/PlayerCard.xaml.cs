@@ -371,7 +371,8 @@ public partial class PlayerCard : UserControl
         SeekArea.LostMouseCapture += (_, _) => { if (_dragging) Commit(_fraction); };
         SeekArea.SizeChanged += (_, _) => PlaceKnob();
         // The label is its own little window: close it with the panel.
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); } };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); SetAnimating(false); } };
+        ProgressTrack.SizeChanged += (_, _) => PlaceFill();
     }
 
     /// <summary>Shows the time for <paramref name="fraction"/> in a small label centred over that point of the bar.</summary>
@@ -408,24 +409,93 @@ public partial class PlayerCard : UserControl
         Knob.Opacity = hot ? 1 : 0;
     }
 
-    private void SetFraction(double fraction)
+    private void SetFraction(double fraction, bool glide = false)
     {
-        if (Math.Abs(fraction - _fraction) < 0.001) return;
+        if (Math.Abs(fraction - _fraction) < 0.0005) return;
+        // Glide only for normal forward progress; seeks, song changes and drags jump straight there.
+        glide = glide && AnimationsEnabled && fraction > _fraction && fraction - _fraction < 0.03;
         _fraction = fraction;
-        // Star columns: correct even before the first layout pass.
-        var cols = ProgressTrack.ColumnDefinitions;
-        cols[0].Width = new GridLength(fraction, GridUnitType.Star);
-        cols[1].Width = new GridLength(1 - fraction, GridUnitType.Star);
-        PlaceKnob();
+        PlaceFill(glide);
     }
 
-    private void PlaceKnob() =>
-        Canvas.SetLeft(Knob, Math.Clamp(_fraction, 0, 1) * SeekArea.ActualWidth - Knob.Width / 2);
+    private void PlaceFill(bool glide = false)
+    {
+        var width = Math.Max(0, Math.Clamp(_fraction, 0, 1) * ProgressTrack.ActualWidth);
+        var knob = Math.Clamp(_fraction, 0, 1) * SeekArea.ActualWidth - Knob.Width / 2;
+        if (glide)
+        {
+            // Ticks arrive every 100 ms; a slightly longer linear glide keeps the motion continuous.
+            var duration = TimeSpan.FromMilliseconds(220);
+            ProgressFill.BeginAnimation(WidthProperty, new System.Windows.Media.Animation.DoubleAnimation(width, duration));
+            Knob.BeginAnimation(Canvas.LeftProperty, new System.Windows.Media.Animation.DoubleAnimation(knob, duration));
+        }
+        else
+        {
+            ProgressFill.BeginAnimation(WidthProperty, null);
+            Knob.BeginAnimation(Canvas.LeftProperty, null);
+            ProgressFill.Width = width;
+            Canvas.SetLeft(Knob, knob);
+        }
+    }
+
+    private void PlaceKnob() => PlaceFill();
+
+    // ---------- Playing animation: equalizer and progress shimmer ----------
+    /// <summary>Off in snapshots, so pictures show a still frame.</summary>
+    public static bool AnimationsEnabled { get; set; } = true;
+
+    private bool _animating;
+
+    private void SetAnimating(bool on)
+    {
+        on &= AnimationsEnabled;
+        if (on == _animating) return;
+        _animating = on;
+        var bars = new (System.Windows.Shapes.Rectangle Bar, double Seconds, double Still)[] { (EqA, 0.42, 0.55), (EqB, 0.58, 0.95), (EqC, 0.5, 0.7) };
+        foreach (var (bar, seconds, still) in bars)
+        {
+            var scale = (ScaleTransform)bar.RenderTransform;
+            if (on)
+            {
+                var bounce = new System.Windows.Media.Animation.DoubleAnimation(0.25, 1, TimeSpan.FromSeconds(seconds))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                    EasingFunction = new System.Windows.Media.Animation.SineEase()
+                };
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(bounce, 24);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, bounce);
+            }
+            else
+            {
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                scale.ScaleY = still * 0.5; // low and still while paused
+            }
+        }
+
+        if (on)
+        {
+            Shimmer.Opacity = 1;
+            var sweep = new System.Windows.Media.Animation.DoubleAnimation(-Shimmer.Width, Math.Max(120, ProgressTrack.ActualWidth), TimeSpan.FromSeconds(2.4))
+            {
+                RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                BeginTime = TimeSpan.FromSeconds(0.6)
+            };
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(sweep, 30);
+            ShimmerShift.BeginAnimation(TranslateTransform.XProperty, sweep);
+        }
+        else
+        {
+            ShimmerShift.BeginAnimation(TranslateTransform.XProperty, null);
+            Shimmer.Opacity = 0;
+        }
+    }
 
     public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,
         PlayerModes? modes = null, LikeState like = LikeState.Hidden)
     {
         if (playing is null) return;
+        SetAnimating(playing.IsPlaying && IsVisible);
         ApplyModes(modes);
         SetLike(like);
         var track = playing.Track;
@@ -466,7 +536,7 @@ public partial class PlayerCard : UserControl
                 DurationText.Text = Format(track.Duration);
             }
 
-            SetFraction(_duration > TimeSpan.Zero ? Math.Clamp(position / _duration, 0, 1) : 0);
+            SetFraction(_duration > TimeSpan.Zero ? Math.Clamp(position / _duration, 0, 1) : 0, glide: playing.IsPlaying);
         }
 
         if (!ReferenceEquals(document, _shownDocument) || currentIndex != _shownIndex)

@@ -74,7 +74,7 @@ public sealed class Settings
     public bool BarGestures { get; set; } = true;
 
     public PanelControls PanelControls { get; set; } = PanelControls.Top;
-    public bool ShowSyncControls { get; set; } = true;
+    public bool ShowSyncControls { get; set; }
     /// <summary>Accent colour: violet, rose, amber, emerald, sky or album (see PlayerCard.AccentChoices).</summary>
     public string Accent { get; set; } = "violet";
     /// <summary>The hover panel is pinned as a floating player; its top-left corner in screen pixels.</summary>
