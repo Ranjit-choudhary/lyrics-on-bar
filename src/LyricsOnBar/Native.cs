@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace LyricsOnBar;
@@ -56,6 +56,23 @@ internal static partial class Native
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetCursorPos(out POINT point);
+
+    [LibraryImport("user32.dll")]
+    public static partial short GetAsyncKeyState(int key);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    public struct POINT { public int X, Y; }
+
+    /// <summary>True while the left, right or middle mouse button is held.</summary>
+    public static bool AnyMouseButtonDown() =>
+        (GetAsyncKeyState(0x01) & 0x8000) != 0 || (GetAsyncKeyState(0x02) & 0x8000) != 0 || (GetAsyncKeyState(0x04) & 0x8000) != 0;
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -185,7 +202,7 @@ internal static partial class Native
     }
 
     [LibraryImport("user32.dll")]
-    private static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+    internal static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr GetWindow(IntPtr hwnd, uint cmd);

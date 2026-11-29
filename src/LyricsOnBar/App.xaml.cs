@@ -872,7 +872,54 @@ public partial class App : Application
         menu.PlacementTarget = widget.Pill;
         menu.Placement = topTaskbar ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.Top;
         menu.VerticalOffset = topTaskbar ? 6 : -6;
+        CloseWhenFocusLeaves(menu);
         menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// The bar never takes focus, so Windows doesn't tell its menu about clicks elsewhere. Take focus when the menu
+    /// opens, and close it when the user clicks outside it or another window comes to the front.
+    /// </summary>
+    private void CloseWhenFocusLeaves(ContextMenu menu)
+    {
+        var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        IntPtr popup = IntPtr.Zero;
+        IntPtr startForeground = IntPtr.Zero;
+        var buttonWasDown = true; // ignore the right-click that opened it
+        menu.Opened += (_, _) =>
+        {
+            if (PresentationSource.FromVisual(menu) is System.Windows.Interop.HwndSource source)
+            {
+                popup = source.Handle;
+                Native.SetForegroundWindow(popup);
+                menu.Focus();
+            }
+
+            // Windows may refuse to bring the menu forward; then only a *change* of front window means "focus left".
+            startForeground = Native.GetForegroundWindow();
+
+            watch.Start();
+        };
+        menu.Closed += (_, _) => watch.Stop();
+        watch.Tick += (_, _) =>
+        {
+            if (!menu.IsOpen || popup == IntPtr.Zero) { watch.Stop(); return; }
+            var down = Native.AnyMouseButtonDown();
+            var pressed = down && !buttonWasDown;
+            buttonWasDown = down;
+            Native.GetCursorPos(out var at);
+            Native.GetWindowRect(popup, out var r);
+            var inside = at.X >= r.Left && at.X < r.Right && at.Y >= r.Top && at.Y < r.Bottom;
+            var foreground = Native.GetForegroundWindow();
+            var otherWindowInFront = foreground != startForeground && foreground != popup && foreground != IntPtr.Zero && !IsOwnWindow(foreground);
+            if ((pressed && !inside) || otherWindowInFront) menu.IsOpen = false;
+        };
+    }
+
+    private static bool IsOwnWindow(IntPtr hwnd)
+    {
+        _ = Native.GetWindowThreadProcessId(hwnd, out var pid);
+        return pid == (uint)Environment.ProcessId;
     }
 
     internal ContextMenu BuildMenu()
