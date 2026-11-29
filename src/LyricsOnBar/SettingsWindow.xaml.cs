@@ -125,6 +125,10 @@ public partial class SettingsWindow : Window
             SecondOnBarBox.IsChecked = s.ShowSecondLineOnBar;
             ProgressBox.IsChecked = s.LineProgressStrip;
             GesturesBox.IsChecked = s.BarGestures;
+            HoverOpenBox.IsChecked = s.OpenPanelOnHover;
+            HoverOpenHint.Text = s.OpenPanelOnHover
+                ? "Rest the pointer on the lyrics to see the player. You can also click the bar."
+                : "Off. Hovering does nothing; click the bar when you want the player.";
             TopRadio.IsChecked = s.PanelControls == PanelControls.Top;
             BottomRadio.IsChecked = s.PanelControls == PanelControls.Bottom;
             var accent = (Brush)FindResource("AccentFillColorDefaultBrush");
@@ -327,6 +331,7 @@ public partial class SettingsWindow : Window
         TopOption.MouseLeftButtonUp += (_, _) => TopRadio.IsChecked = true;
         BottomOption.MouseLeftButtonUp += (_, _) => BottomRadio.IsChecked = true;
         SyncBox.Click += (_, _) => Set(s => s.ShowSyncControls = SyncBox.IsChecked == true);
+        HoverOpenBox.Click += (_, _) => Set(s => s.OpenPanelOnHover = HoverOpenBox.IsChecked == true);
         TitleMatchBox.Click += (_, _) => Set(s => s.TitleMatchFallback = TitleMatchBox.IsChecked == true);
         RecognizeBox.Click += (_, _) => Set(s => s.RecognizeVocals = RecognizeBox.IsChecked == true);
         ModelButton.Click += async (_, _) => await DownloadModelAsync();

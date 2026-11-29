@@ -1,6 +1,7 @@
 <UserControl x:Class="LyricsOnBar.PlayerCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LyricsOnBar"
              UseLayoutRounding="True" SnapsToDevicePixels="True"
              TextOptions.TextFormattingMode="Display">
     <UserControl.Resources>
@@ -223,7 +224,7 @@
                             </TextBlock>
                             <TextBlock x:Name="ArtistText" FontSize="13" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                <!-- Little equalizer: bounces while the song plays. -->
+                                <!-- Little equalizer: follows the bass, mids and treble of the sound waves. -->
                                 <StackPanel x:Name="Equalizer" Orientation="Horizontal" VerticalAlignment="Center" Height="10" Margin="0,0,6,0">
                                     <Rectangle x:Name="EqA" Width="2.5" Height="10" RadiusX="1" RadiusY="1" Fill="{DynamicResource AccentFill}" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
                                         <Rectangle.RenderTransform><ScaleTransform ScaleY="0.55" /></Rectangle.RenderTransform>
@@ -265,26 +266,16 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
+                    <!-- Sound waves: bars that rise and fall with the music, coloured up to the playhead. -->
+                    <local:SoundWave x:Name="Wave" Height="28" Margin="0,0,0,-3" />
                     <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
-                    <Grid x:Name="SeekArea" AutomationProperties.Name="Seek bar" Height="18" Background="Transparent" Cursor="Hand">
+                    <Grid x:Name="SeekArea" Grid.Row="1" AutomationProperties.Name="Seek bar" Height="18" Background="Transparent" Cursor="Hand">
                         <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
                             <Border x:Name="ProgressBack" CornerRadius="3" />
-                            <!-- Fill glides forward between updates; a soft light sweeps along it while playing. -->
-                            <Border x:Name="ProgressFill" CornerRadius="3" HorizontalAlignment="Left" Width="0" ClipToBounds="True">
-                                <Rectangle x:Name="Shimmer" Width="56" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False">
-                                    <Rectangle.Fill>
-                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                                            <GradientStop Color="#00FFFFFF" Offset="0" />
-                                            <GradientStop Color="#B3FFFFFF" Offset="0.5" />
-                                            <GradientStop Color="#00FFFFFF" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Rectangle.Fill>
-                                    <Rectangle.RenderTransform>
-                                        <TranslateTransform x:Name="ShimmerShift" X="-56" />
-                                    </Rectangle.RenderTransform>
-                                </Rectangle>
-                            </Border>
+                            <!-- Fill glides forward between updates. -->
+                            <Border x:Name="ProgressFill" CornerRadius="3" HorizontalAlignment="Left" Width="0" />
                         </Grid>
                         <Canvas x:Name="KnobLayer" IsHitTestVisible="False">
                             <Ellipse x:Name="Knob" Width="13" Height="13" Fill="White" Opacity="0" Canvas.Top="2.5">
@@ -301,9 +292,9 @@
                             </Border>
                         </Popup>
                     </Grid>
-                    <TextBlock x:Name="ElapsedText" Grid.Row="1" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Left"
+                    <TextBlock x:Name="ElapsedText" Grid.Row="2" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Left"
                                Typography.NumeralAlignment="Tabular" Text="0:00" />
-                    <TextBlock x:Name="DurationText" Grid.Row="1" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Right"
+                    <TextBlock x:Name="DurationText" Grid.Row="2" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Right"
                                Typography.NumeralAlignment="Tabular" Text="0:00" />
                 </Grid>
 

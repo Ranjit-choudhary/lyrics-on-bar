@@ -73,6 +73,8 @@ public sealed class Settings
     /// <summary>Scroll over the bar to jump lines; middle-click to play/pause.</summary>
     public bool BarGestures { get; set; } = true;
 
+    /// <summary>Open the player panel when the pointer rests on the bar. Off = only a click on the bar opens it.</summary>
+    public bool OpenPanelOnHover { get; set; } = true;
     public PanelControls PanelControls { get; set; } = PanelControls.Top;
     public bool ShowSyncControls { get; set; }
     /// <summary>Accent colour: violet, rose, amber, emerald, sky or album (see PlayerCard.AccentChoices).</summary>

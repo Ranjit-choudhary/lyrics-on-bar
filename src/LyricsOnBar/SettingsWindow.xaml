@@ -167,6 +167,9 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Text="Hover panel" />
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
+                            <CheckBox x:Name="HoverOpenBox" Content="Open the player when I hover over the bar" />
+                            <TextBlock x:Name="HoverOpenHint" Style="{StaticResource RowHint}" TextWrapping="Wrap" Margin="28,2,0,0" />
+                            <Separator Margin="0,12" Opacity="0.4" />
                             <TextBlock Style="{StaticResource RowLabel}" Text="Where the player goes" />
                             <TextBlock Style="{StaticResource RowHint}" TextWrapping="Wrap" Text="Pick a layout. Tip: the pin button in the panel keeps it open as a floating player you can drag anywhere." />
                             <Grid Margin="0,10,0,0">

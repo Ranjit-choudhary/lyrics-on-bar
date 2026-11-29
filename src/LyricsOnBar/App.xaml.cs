@@ -652,6 +652,7 @@ public partial class App : Application
     private void OnWidgetHover(WidgetWindow widget)
     {
         _hoverAnchor = widget;
+        if (!SettingsStore.Current.OpenPanelOnHover && _hover is not { IsVisible: true }) return; // click-only mode
         _hoverTimer?.Stop();
         _hoverTimer?.Start();
     }
@@ -667,7 +668,7 @@ public partial class App : Application
         _hoverTimer?.Stop();
         var overWidget = _hoverAnchor?.IsMouseInside == true;
         var overPanel = _hover?.IsMouseInside == true;
-        if (overWidget && _hover is not { IsVisible: true })
+        if (overWidget && _hover is not { IsVisible: true } && SettingsStore.Current.OpenPanelOnHover)
         {
             ShowHover();
         }
