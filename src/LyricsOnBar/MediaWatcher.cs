@@ -63,6 +63,25 @@ public sealed class MediaWatcher : IDisposable
             _debounce.Stop();
             await RefreshAsync();
         };
+        // Some players (Spotify after a shuffle change, for one) switch songs without telling Windows.
+        // While music plays, read the session again every few seconds so a missed change is caught.
+        _poll = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(3) };
+        _poll.Tick += (_, _) => { if (Current is { IsPlaying: true }) Schedule(); };
+        _poll.Start();
+    }
+
+    private readonly DispatcherTimer _poll;
+
+    /// <summary>After a button press the player changes state a moment later, often without an event: look again.</summary>
+    private async void RecheckSoon()
+    {
+        foreach (var delay in new[] { 350, 900, 2000 })
+        {
+            await Task.Delay(delay);
+            if (_disposed) return;
+            _coverDirty = true;
+            Schedule();
+        }
     }
 
     public NowPlaying? Current { get; private set; }
@@ -88,9 +107,9 @@ public sealed class MediaWatcher : IDisposable
         });
     }
 
-    public async Task TogglePlayPauseAsync() { if (_session is { } s) await s.TryTogglePlayPauseAsync(); }
-    public async Task NextAsync() { if (_session is { } s) await s.TrySkipNextAsync(); }
-    public async Task PreviousAsync() { if (_session is { } s) await s.TrySkipPreviousAsync(); }
+    public async Task TogglePlayPauseAsync() { if (_session is { } s) await s.TryTogglePlayPauseAsync(); RecheckSoon(); }
+    public async Task NextAsync() { if (_session is { } s) await s.TrySkipNextAsync(); RecheckSoon(); }
+    public async Task PreviousAsync() { if (_session is { } s) await s.TrySkipPreviousAsync(); RecheckSoon(); }
 
     /// <summary>Shuffle / repeat state of the current player, or null when it doesn't report them.</summary>
     public PlayerModes? Modes
@@ -114,6 +133,7 @@ public sealed class MediaWatcher : IDisposable
     public async Task ToggleShuffleAsync()
     {
         if (_session is { } s && Modes?.Shuffle is { } on) await s.TryChangeShuffleActiveAsync(!on);
+        RecheckSoon();
     }
 
     /// <summary>Off → repeat all → repeat one → off, like the players' own button.</summary>
@@ -121,6 +141,7 @@ public sealed class MediaWatcher : IDisposable
     {
         if (_session is not { } s || Modes?.Repeat is not { } mode) return;
         await s.TryChangeAutoRepeatModeAsync(NextRepeat(mode));
+        RecheckSoon();
     }
 
     public static Windows.Media.MediaPlaybackAutoRepeatMode NextRepeat(Windows.Media.MediaPlaybackAutoRepeatMode mode) => mode switch
@@ -356,5 +377,6 @@ public sealed class MediaWatcher : IDisposable
     {
         _disposed = true;
         _debounce.Stop();
+        _poll.Stop();
     }
 }
