@@ -49,7 +49,7 @@ What's already in place, what you still have to do yourself, and what to paste i
 
 **Category**: Music. **Privacy policy URL**: https://github.com/Ranjit-choudhary/lyrics-on-bar/blob/main/PRIVACY.md
 
-**Screenshots**: `docs/in-use.png`, `docs/hover-panel.png`, `docs/menu.png`, `docs/settings.png`. The Store needs at least one, 1366×768 or larger, so crop a full-screen screenshot around the bar.
+**Screenshots**: four 1920×1080 PNGs made from the app's `--snapshot` pictures, each with a headline: player under the bar, player at the bottom, floating player, Settings. The Store needs at least one, 1366×768 or larger.
 
 **Age rating (IARC questionnaire)**: no violence or sexual content, no user interaction, no sharing of location or personal data, no purchases. Lyrics can contain explicit words, so answer *yes* to "crude humour or language may appear", which usually gives a 12+/T rating.
 
