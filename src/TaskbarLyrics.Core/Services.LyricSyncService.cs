@@ -18,6 +18,7 @@ public sealed class LyricSyncService : IDisposable
     private readonly TimeSpan _metadataStabilizationDelay;
     private readonly TimeProvider _timeProvider;
     private readonly ILyricDocumentEnricher? _enricher;
+    private readonly ILyricFallback? _fallback;
     private LyricDocument? _rawDocument;
     private CancellationTokenSource? _enrichCts;
     private TrackInfo? _currentTrack;
@@ -51,9 +52,11 @@ public sealed class LyricSyncService : IDisposable
         Func<TrackInfo?, string?, TimeSpan>? getTrackLeadTime = null,
         TimeSpan? metadataStabilizationDelay = null,
         TimeProvider? timeProvider = null,
-        ILyricDocumentEnricher? enricher = null)
+        ILyricDocumentEnricher? enricher = null,
+        ILyricFallback? fallback = null)
     {
         _enricher = enricher;
+        _fallback = fallback;
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _getPlayerLeadTime = getPlayerLeadTime ?? (_ => TimeSpan.Zero);
         _getTrackLeadTime = getTrackLeadTime ?? ((_, _) => TimeSpan.Zero);
@@ -355,6 +358,34 @@ public sealed class LyricSyncService : IDisposable
                 : ResolvedLyricsCompatibilityProjector.ToLyricDocument(
                     resolved,
                     includeInformationLines: false);
+            if (document is not { Lines.Count: > 0 } && _fallback is not null && _currentTrack is { } fallbackTrack)
+            {
+                // Every source came up empty: last-resort lookups (title-only match for covers, etc.).
+                (LyricDocument Document, string Source)? found = null;
+                try
+                {
+                    found = await _fallback.FindAsync(fallbackTrack, cts.Token);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    Log.Warn($"Lyric fallback failed: {exception.Message}");
+                }
+
+                if (found is { } hit && ReferenceEquals(_searchCts, cts) && _currentTrackId == trackId)
+                {
+                    _currentDocument = hit.Document;
+                    _currentDocumentHasTranslation = false;
+                    StartEnrichment(hit.Document, trackId);
+                    _currentLyricSourceApp = hit.Source;
+                    _currentLyricAcquisition = LyricAcquisitionKind.Remote;
+                    _currentLyricFetchElapsedMilliseconds = 0;
+                    _currentLyricResolvedAtUtc = DateTimeOffset.UtcNow;
+                    _documentLoadedTicks = Environment.TickCount64;
+                    _lastEmittedLineIndex = -1;
+                    return;
+                }
+            }
+
             if (resolved is not null &&
                 document is { Lines.Count: > 0 } &&
                 ReferenceEquals(_searchCts, cts) &&

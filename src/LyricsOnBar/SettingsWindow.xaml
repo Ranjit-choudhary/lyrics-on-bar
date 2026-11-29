@@ -39,6 +39,37 @@
             </Grid>
             <StackPanel x:Name="DisplaysPanel" />
 
+            <!-- Hover panel -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Hover panel" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource RowLabel}" Text="Where the controls go" />
+                    <TextBlock Style="{StaticResource RowHint}" Text="Pick a layout. The previews show exactly how the panel will look." />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="TopOption" CornerRadius="8" BorderThickness="2" Padding="10" Cursor="Hand">
+                            <StackPanel>
+                                <RadioButton x:Name="TopRadio" GroupName="PanelControls" Content="Controls on top" Margin="0,0,0,8" />
+                                <Viewbox x:Name="TopPreviewHost" MaxWidth="250" Stretch="Uniform" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="BottomOption" Grid.Column="2" CornerRadius="8" BorderThickness="2" Padding="10" Cursor="Hand">
+                            <StackPanel>
+                                <RadioButton x:Name="BottomRadio" GroupName="PanelControls" Content="Controls at the bottom" Margin="0,0,0,8" />
+                                <Viewbox x:Name="BottomPreviewHost" MaxWidth="250" Stretch="Uniform" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Separator Margin="0,12" Opacity="0.4" />
+                    <CheckBox x:Name="SyncBox" Content="Show sync buttons (fix lyrics that run early or late)" />
+                    <TextBlock x:Name="SyncHint" Style="{StaticResource RowHint}" Margin="28,2,0,0" />
+                </StackPanel>
+            </Border>
+
             <!-- Text -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="Text" />
             <Border Style="{StaticResource CardBorder}">
@@ -72,7 +103,10 @@
                         <CheckBox x:Name="CoverBox" Content="Show album art" Margin="0,0,24,6" />
                         <CheckBox x:Name="AnimateBox" Content="Animate line changes" Margin="0,0,24,6" />
                         <CheckBox x:Name="DimBox" Content="Dim when paused" Margin="0,0,24,6" />
+                        <CheckBox x:Name="SecondOnBarBox" Content="Second line on the bar" Margin="0,0,24,6" />
+                        <CheckBox x:Name="ProgressBox" Content="Line progress strip" Margin="0,0,24,6" />
                     </WrapPanel>
+                    <CheckBox x:Name="GesturesBox" Content="Scroll over the bar to jump lines, middle-click to play / pause" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
 
@@ -99,8 +133,16 @@
                         <ComboBox x:Name="SecondLineBox" Grid.Column="1" Width="220" VerticalAlignment="Center" />
                     </Grid>
                     <Separator Margin="0,12" Opacity="0.4" />
-                    <TextBlock Style="{StaticResource RowHint}" Margin="0"
-                               Text="Lyrics are searched in this order and the first good synced match wins: LRCLIB → QQ Music → NetEase → Kugou. Hover the bar to fix sync for a song or click a line to jump there." />
+                    <TextBlock Style="{StaticResource RowLabel}" Text="When no lyrics are found" />
+                    <TextBlock Style="{StaticResource RowHint}"
+                               Text="Normal order: LRCLIB → QQ Music → NetEase → Kugou; a source that keeps timing out on your network is skipped for a few minutes. Then, in this order:" />
+                    <CheckBox x:Name="TitleMatchBox" Content="1. Look the song up by title alone (finds covers and re-uploads)" Margin="0,8,0,0" />
+                    <CheckBox x:Name="RecognizeBox" Content="2. Last resort: listen to the song and write down the words on this PC" Margin="0,8,0,0" />
+                    <TextBlock x:Name="RecognizeHint" Style="{StaticResource RowHint}" Margin="28,2,0,0" />
+                    <StackPanel x:Name="ModelPanel" Orientation="Horizontal" Margin="28,6,0,0">
+                        <Button x:Name="ModelButton" Content="Download speech model (57 MB)" Padding="12,4" />
+                        <ProgressBar x:Name="ModelProgress" Width="160" Height="4" Margin="12,0,0,0" VerticalAlignment="Center" Maximum="1" Visibility="Collapsed" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

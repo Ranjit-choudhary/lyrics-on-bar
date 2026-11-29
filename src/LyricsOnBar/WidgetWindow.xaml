@@ -3,26 +3,38 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Lyrics on Bar" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize" ShowActivated="False" Focusable="False"
-        Width="380" Height="48" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Width="420" Height="48" UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
-    <Border x:Name="Root" Background="#01000000" CornerRadius="6" Margin="0,4" Padding="6,0,10,0" Cursor="Hand">
+    <!-- The window spans the maximum width but is fully transparent (click-through);
+         only this pill, sized to the lyric, is visible and clickable. -->
+    <Border x:Name="Root" Background="#01000000" CornerRadius="6" Margin="0,4" Padding="5,0,10,0" Cursor="Hand"
+            HorizontalAlignment="Right" MinWidth="120">
         <Grid VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border x:Name="CoverHost" Width="30" Height="30" CornerRadius="5" Margin="0,0,10,0" VerticalAlignment="Center">
+            <Border x:Name="CoverHost" Width="30" Height="30" CornerRadius="5" Margin="0,0,9,0" VerticalAlignment="Center">
                 <Border.Background>
                     <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill" />
                 </Border.Background>
             </Border>
-            <StackPanel x:Name="TextStack" Grid.Column="1" VerticalAlignment="Center">
-                <StackPanel.RenderTransform>
-                    <TranslateTransform x:Name="TextShift" />
-                </StackPanel.RenderTransform>
-                <TextBlock x:Name="MainText" TextTrimming="CharacterEllipsis" FontSize="13" FontWeight="SemiBold" />
-                <TextBlock x:Name="SubText" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.62" Margin="0,1,0,0" />
-            </StackPanel>
+            <Grid Grid.Column="1" VerticalAlignment="Center">
+                <StackPanel x:Name="TextStack">
+                    <StackPanel.RenderTransform>
+                        <TranslateTransform x:Name="TextShift" />
+                    </StackPanel.RenderTransform>
+                    <TextBlock x:Name="MainText" TextTrimming="CharacterEllipsis" FontSize="13" FontWeight="SemiBold" />
+                    <!-- Line progress: scaled with a render transform, so updates never re-run layout. -->
+                    <Rectangle x:Name="LineProgress" Height="2" RadiusX="1" RadiusY="1" Margin="0,1,0,1" Opacity="0.85"
+                               RenderTransformOrigin="0,0.5" IsHitTestVisible="False">
+                        <Rectangle.RenderTransform>
+                            <ScaleTransform x:Name="LineProgressScale" ScaleX="0" />
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                    <TextBlock x:Name="SubText" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.62" />
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>

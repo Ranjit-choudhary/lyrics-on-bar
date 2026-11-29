@@ -12,6 +12,9 @@ public enum DisplayChoice { Main, Other, Both, None }
 
 public enum SecondLine { EnglishMeaning, Original, None }
 
+/// <summary>Where the play/sync/copy/settings row sits in the hover panel.</summary>
+public enum PanelControls { Top, Bottom }
+
 /// <summary>Where the bar sits on one monitor's taskbar.</summary>
 public sealed class DisplayLayout
 {
@@ -21,7 +24,8 @@ public sealed class DisplayLayout
     public TaskbarAnchor Anchor { get; set; } = TaskbarAnchor.Right;
     /// <summary>Horizontal nudge in DIPs (negative = left).</summary>
     public double Offset { get; set; }
-    public double Width { get; set; } = 380;
+    /// <summary>Maximum width in DIPs; the bar itself only grows as wide as the lyric needs.</summary>
+    public double Width { get; set; } = 420;
 
     public DisplayLayout Clone() => (DisplayLayout)MemberwiseClone();
 }
@@ -62,11 +66,24 @@ public sealed class Settings
     public bool ShowAlbumArt { get; set; } = true;
     public bool AnimateLines { get; set; } = true;
     public bool DimWhenPaused { get; set; } = true;
+    /// <summary>Show the smaller second line on the bar (off = single-line compact bar).</summary>
+    public bool ShowSecondLineOnBar { get; set; } = true;
+    /// <summary>Thin line under the lyric that fills as the line is sung.</summary>
+    public bool ShowLineProgress { get; set; } = true;
+    /// <summary>Scroll over the bar to jump lines; middle-click to play/pause.</summary>
+    public bool BarGestures { get; set; } = true;
+
+    public PanelControls PanelControls { get; set; } = PanelControls.Top;
+    public bool ShowSyncControls { get; set; } = true;
 
     public bool Romanize { get; set; } = true;
     /// <summary>Script codes (see <see cref="Scripts"/>) the user reads natively; kept in their own script.</summary>
     public List<string> ReadableScripts { get; set; } = [];
     public SecondLine SecondLine { get; set; } = SecondLine.None;
+    /// <summary>When no source has the song, look it up by title alone (finds covers and re-uploads).</summary>
+    public bool TitleMatchFallback { get; set; } = true;
+    /// <summary>Very last resort: listen to the playing audio and write down the words on this PC (opt-in).</summary>
+    public bool RecognizeVocals { get; set; }
 
     public bool StartWithWindows { get; set; }
     public bool HideWhenPaused { get; set; }
@@ -169,8 +186,20 @@ public static class SettingsStore
         var next = Current.Clone();
         change(next);
         Current = next;
-        Save(next);
+        ScheduleSave();
         Changed?.Invoke(previous, next);
+    }
+
+    // Sliders fire many changes per second while dragged: write the file once things settle.
+    private static readonly Timer SaveTimer = new(_ => Flush(), null, Timeout.Infinite, Timeout.Infinite);
+    private static readonly object SaveLock = new();
+
+    private static void ScheduleSave() => SaveTimer.Change(400, Timeout.Infinite);
+
+    /// <summary>Writes pending changes now (also called on exit).</summary>
+    public static void Flush()
+    {
+        lock (SaveLock) Save(Current);
     }
 
     private static Settings Load()

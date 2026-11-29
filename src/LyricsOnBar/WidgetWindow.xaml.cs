@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -14,12 +14,17 @@ public sealed record LyricView(string Main, string Sub, BitmapSource? Cover, boo
 public partial class WidgetWindow : Window
 {
     private static readonly BitmapImage FallbackCover = LoadFallbackCover();
+    private static readonly Brush ClearHitBrush = Freeze(new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)));
     private IntPtr _hwnd;
     private TaskbarInfo? _bar;
     private string _shownMain = string.Empty;
     private BitmapSource? _shownCover;
     private bool _hiddenForFullscreen;
     private bool _hasContent;
+    private bool _showProgress;
+    private double _shownProgress = -1;
+    private long _lastWheelTicks;
+    private double _songWidth;
 
     public WidgetWindow()
     {
@@ -38,14 +43,41 @@ public partial class WidgetWindow : Window
         };
         Root.MouseLeave += (_, _) =>
         {
-            Root.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            Root.Background = ClearHitBrush;
             HoverEnded?.Invoke(this);
+        };
+        // Within one song the pill only ever grows, so its edge doesn't jump on every line.
+        Root.SizeChanged += (_, e) =>
+        {
+            if (e.NewSize.Width > _songWidth + 0.5)
+            {
+                _songWidth = e.NewSize.Width;
+                Root.MinWidth = _songWidth;
+            }
         };
         Root.MouseLeftButtonUp += (_, _) => Clicked?.Invoke(this);
         Root.MouseRightButtonUp += (_, e) =>
         {
             e.Handled = true;
             MenuRequested?.Invoke(this);
+        };
+        Root.MouseDown += (_, e) =>
+        {
+            if (e.ChangedButton == MouseButton.Middle && SettingsStore.Current.BarGestures)
+            {
+                e.Handled = true;
+                Gesture?.Invoke("playpause");
+            }
+        };
+        Root.MouseWheel += (_, e) =>
+        {
+            if (!SettingsStore.Current.BarGestures) return;
+            e.Handled = true;
+            // Touchpads send bursts of small deltas: one jump per flick.
+            var now = Environment.TickCount64;
+            if (now - _lastWheelTicks < 220) return;
+            _lastWheelTicks = now;
+            Gesture?.Invoke(e.Delta > 0 ? "line-prev" : "line-next");
         };
         ApplyStyle(SettingsStore.Current);
     }
@@ -54,10 +86,14 @@ public partial class WidgetWindow : Window
     public event Action<WidgetWindow>? HoverEnded;
     public event Action<WidgetWindow>? Clicked;
     public event Action<WidgetWindow>? MenuRequested;
+    /// <summary>"playpause", "line-prev" or "line-next" from the mouse on the bar.</summary>
+    public event Action<string>? Gesture;
 
     public TaskbarInfo? Bar => _bar;
     public IntPtr Handle => _hwnd;
     public bool IsMouseInside => Root.IsMouseOver;
+    /// <summary>The visible pill, for placing the menu and hover panel against it.</summary>
+    public FrameworkElement Pill => Root;
 
     public void Attach(TaskbarInfo bar)
     {
@@ -65,7 +101,24 @@ public partial class WidgetWindow : Window
         Reposition();
     }
 
-    /// <summary>Places the bar on its taskbar (physical pixels) according to Position/Offset/Width.</summary>
+    /// <summary>The visible pill's rectangle in physical screen pixels.</summary>
+    public RECT ContentScreenRect()
+    {
+        if (_hwnd == IntPtr.Zero || !Root.IsVisible || Root.ActualWidth <= 0)
+        {
+            Native.GetWindowRect(_hwnd, out var window);
+            return window;
+        }
+
+        var topLeft = Root.PointToScreen(new Point(0, 0));
+        var bottomRight = Root.PointToScreen(new Point(Root.ActualWidth, Root.ActualHeight));
+        return new RECT { Left = (int)topLeft.X, Top = (int)topLeft.Y, Right = (int)bottomRight.X, Bottom = (int)bottomRight.Y };
+    }
+
+    /// <summary>
+    /// Places the window on its taskbar (physical pixels). The window is as wide as the user's maximum width,
+    /// but transparent and click-through: only the pill, sized to the lyric and aligned to the chosen side, shows.
+    /// </summary>
     public void Reposition()
     {
         if (_hwnd == IntPtr.Zero || _bar is null) return;
@@ -81,15 +134,20 @@ public partial class WidgetWindow : Window
         var rightLimit = bar.TrayRect is { } tray && tray.Left > tb.Left
             ? tray.Left
             : tb.Right - (int)((bar.IsPrimary ? 260 : 150) * scale);
-        var leftLimit = tb.Left;
         var offset = (int)(s.Offset * scale);
         var x = s.Anchor switch
         {
-            TaskbarAnchor.Left => leftLimit + margin + offset,
+            TaskbarAnchor.Left => tb.Left + margin + offset,
             TaskbarAnchor.Center => tb.Left + (tb.Width - width) / 2 + offset,
             _ => rightLimit - margin - width + offset
         };
         x = Math.Clamp(x, tb.Left, Math.Max(tb.Left, tb.Right - width));
+        Root.HorizontalAlignment = s.Anchor switch
+        {
+            TaskbarAnchor.Left => HorizontalAlignment.Left,
+            TaskbarAnchor.Center => HorizontalAlignment.Center,
+            _ => HorizontalAlignment.Right
+        };
         Native.PlaceTopmost(_hwnd, x, tb.Top, width, height);
     }
 
@@ -107,10 +165,27 @@ public partial class WidgetWindow : Window
         SubText.FontSize = Math.Max(9, s.FontSize - 2.5);
         MainText.FontWeight = s.BoldLyrics ? FontWeights.SemiBold : FontWeights.Normal;
         CoverHost.Visibility = s.ShowAlbumArt ? Visibility.Visible : Visibility.Collapsed;
+        CoverHost.Width = CoverHost.Height = s.ShowSecondLineOnBar ? 30 : 24;
         var fg = ForegroundForTaskbar();
         MainText.Foreground = fg;
         SubText.Foreground = fg;
+        LineProgress.Fill = PlayerCard.Accent(WidgetWindow.IsTaskbarLight());
+        _showProgress = s.ShowLineProgress;
+        LineProgress.Visibility = _showProgress ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSubVisibility();
+        ResetWidth();
         Reposition();
+    }
+
+    /// <summary>How far through the current line playback is (0â€¦1); negative hides the strip.</summary>
+    public void SetProgress(double progress)
+    {
+        if (!_showProgress) return;
+        // Quantise so the window only repaints when the strip visibly moves (~1/120 of its width).
+        var q = progress < 0 ? 0 : Math.Round(Math.Clamp(progress, 0, 1) * 120) / 120;
+        if (Math.Abs(q - _shownProgress) < 0.0001) return;
+        _shownProgress = q;
+        LineProgressScale.ScaleX = q;
     }
 
     public void SetFullscreenHidden(bool hidden)
@@ -129,13 +204,14 @@ public partial class WidgetWindow : Window
             {
                 _shownMain = view.Main;
                 MainText.Text = view.Main;
+                SetProgress(0);
                 if (SettingsStore.Current.AnimateLines && !view.IsStatus) PlayLineChange();
             }
 
             if (!string.Equals(SubText.Text, view.Sub, StringComparison.Ordinal))
             {
                 SubText.Text = view.Sub;
-                SubText.Visibility = string.IsNullOrEmpty(view.Sub) ? Visibility.Collapsed : Visibility.Visible;
+                UpdateSubVisibility();
             }
 
             var targetOpacity = view.IsPaused && SettingsStore.Current.DimWhenPaused ? 0.5 : 1.0;
@@ -145,8 +221,10 @@ public partial class WidgetWindow : Window
             }
 
             var cover = view.Cover ?? FallbackCover;
+            if (view.IsStatus && mainChanged) ResetWidth(); // new song: heading shows while searching
             if (!ReferenceEquals(cover, _shownCover))
             {
+                ResetWidth();
                 _shownCover = cover;
                 CoverBrush.ImageSource = cover;
             }
@@ -154,6 +232,17 @@ public partial class WidgetWindow : Window
 
         UpdateVisibility();
     }
+
+    private void ResetWidth()
+    {
+        _songWidth = 0;
+        Root.MinWidth = 120;
+    }
+
+    private void UpdateSubVisibility() =>
+        SubText.Visibility = string.IsNullOrEmpty(SubText.Text) || !SettingsStore.Current.ShowSecondLineOnBar
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
     private void UpdateVisibility()
     {
@@ -191,6 +280,12 @@ public partial class WidgetWindow : Window
         IsTaskbarLight()
             ? new SolidColorBrush(Color.FromArgb(0x16, 0, 0, 0))
             : new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF));
+
+    private static Brush Freeze(Brush brush)
+    {
+        brush.Freeze();
+        return brush;
+    }
 
     private static BitmapImage LoadFallbackCover()
     {

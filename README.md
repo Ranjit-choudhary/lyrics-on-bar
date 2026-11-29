@@ -9,7 +9,28 @@
 </p>
 
 <p align="center">
-  <img src="docs/taskbar-bar.png" alt="Lyrics on the taskbar">
+  <img src="docs/taskbar-bar.png" alt="Lyrics on Bar sitting in the taskbar">
+</p>
+
+## In use
+
+Hover the bar and the player card opens next to the taskbar. Controls are on one line at the top, nearest the bar.
+Click any line to jump the song there.
+
+<p align="center">
+  <img src="docs/in-use.png" alt="Hover panel open under a top taskbar">
+</p>
+
+Prefer the controls at the bottom? Pick the layout in Settings, which shows a live preview of each:
+
+| Controls on top (default) | Controls at the bottom |
+|:---:|:---:|
+| <img src="docs/hover-panel.png" width="330" alt="Controls on top"> | <img src="docs/hover-panel-bottom.png" width="330" alt="Controls at the bottom"> |
+
+Right-click the bar for a short menu. It opens under the bar, so it never covers the lyric:
+
+<p align="center">
+  <img src="docs/menu.png" width="230" alt="Right-click menu">
 </p>
 
 ## Why
@@ -21,24 +42,23 @@ one website doesn't have the song. Lyrics on Bar:
 - **Writes every line in English letters**: तुम ही हो → *tum hi ho*, 사랑해 → *saranghae*, 無敵の笑顔 → *muteki no egao*.
   This is transliteration, not translation, so you sing the real words.
 - **Keeps the languages you can read** in their own script (for example, tick Hindi to keep Devanagari)
-- **Falls back automatically** across free lyric sources: LRCLIB → QQ Music → NetEase → Kugou. A synced match always beats plain text.
-- **Stays light**: native WPF, no embedded browser, about 0.1% CPU while playing
-
-<p align="center">
-  <img src="docs/hover-panel.png" width="380" alt="Hover panel">
-</p>
+- **Doesn't give up**: LRCLIB → QQ Music → NetEase → Kugou, then a title-only match that finds covers and re-uploads,
+  then (opt-in) listening to the song on your PC. A slow source is skipped instead of making you wait.
+- **Stays light**: native WPF, no embedded browser, about 0.05% CPU and ~165 MB RAM while playing
 
 ## Features
 
 | | |
 |---|---|
-| Taskbar bar | Album art, current line, next line or English meaning. Works with taskbars at the top or bottom. |
-| Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and width. |
-| Hover panel | Cover, title, nearby lines (**click a line to jump there**), progress, play/pause/skip, per-song sync nudge, copy lyrics |
-| Right-click | Quick menu: show on which display, position, second line, romanization, copy lyrics, search again |
+| Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
+| Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
+| Hover panel | One row of controls (previous, play/pause, next, sync, copy, settings), progress, cover, nearby lines (**click a line to jump there**). Controls on top or bottom; sync buttons can be hidden. |
+| Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
+| Right-click | Open, sync nudge, second line, English letters on/off, search again, hide, exit |
+| Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |
 | Offline romanization | Hindi, Marathi, Punjabi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Korean, Russian and Japanese kana work without internet |
 | Hotkey | **Ctrl + Alt + L** hides or shows the lyrics |
-| Polish | Dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, starts with Windows, one instance only, update check |
+| Polish | Dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check |
 
 <p align="center">
   <img src="docs/settings.png" width="520" alt="Settings">
@@ -63,13 +83,15 @@ dotnet test tests/TaskbarLyrics.Core.Tests
 dotnet publish src/LyricsOnBar -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
 ```
 
-Needs the .NET 10 SDK.
+Needs the .NET 10 SDK. `LyricsOnBar.exe --snapshot <folder>` renders the panel, bar, menu and settings to PNGs
+without showing any window, which is handy for checking UI changes.
 
 ## How it works
 
 - **Now playing:** Windows' media session API (the same one the volume flyout uses). It's event-driven and the position is extrapolated between updates.
-- **Lyrics:** a multi-source search and matching engine adapted from [TaskbarLyrics](https://github.com/ANYNC/TaskbarLyrics) (MIT), changed to try LRCLIB first and prefer synced lyrics.
+- **Lyrics:** a multi-source search and matching engine adapted from [TaskbarLyrics](https://github.com/ANYNC/TaskbarLyrics) (MIT), changed to try LRCLIB first, prefer synced lyrics and skip sources that keep timing out.
 - **Romanization:** rule-based for phonetic scripts. Japanese kanji, Chinese and Urdu go through Google Translate's free web endpoint with caching and back-off.
+- **Listening fallback (opt-in):** system audio is captured with WASAPI loopback and transcribed on the device by [whisper.cpp](https://github.com/ggerganov/whisper.cpp) through [Whisper.net](https://github.com/sandrohanea/whisper.net). It only runs while a song has no lyrics anywhere; audio never leaves the PC. Words appear a few seconds after they're sung.
 
 Settings live in `%AppData%\LyricsOnBar\settings.json`.
 

@@ -18,12 +18,14 @@ public sealed class LyricEngine : IDisposable
 
     public LyricEngine()
     {
+        // A source that keeps timing out from this network is skipped for a few minutes, so one slow
+        // provider can't hold "Searching lyrics…" for its full timeout (plus retries) on every song.
         var sources = new ILyricSource[]
         {
-            new LrcLibLyricSource(),
-            new QqMusicLyricSource(),
-            new NeteaseLyricSource(),
-            new KugouLyricSource()
+            new ResilientLyricSource(new LrcLibLyricSource(), TimeSpan.FromSeconds(6)),
+            new ResilientLyricSource(new QqMusicLyricSource(), TimeSpan.FromSeconds(4)),
+            new ResilientLyricSource(new NeteaseLyricSource(), TimeSpan.FromSeconds(4)),
+            new ResilientLyricSource(new KugouLyricSource(), TimeSpan.FromSeconds(4))
         };
         _resolvedCache = JsonResolvedLyricCache.CreateDefault();
         var coordinator = new LyricResolutionCoordinator(
@@ -38,7 +40,19 @@ public sealed class LyricEngine : IDisposable
         _sync = new LyricSyncService(
             coordinator,
             getTrackLeadTime: (track, source) => TimeSpan.FromMilliseconds(_offsets.GetOffsetMilliseconds(track, source)),
-            enricher: _readability);
+            enricher: _readability,
+            fallback: new SettingsGatedFallback(_titleFallback));
+    }
+
+    private readonly LrcLibTitleFallback _titleFallback = new();
+
+    /// <summary>Title-only LRCLIB match (covers, re-uploads), used only when the setting is on.</summary>
+    private sealed class SettingsGatedFallback(ILyricFallback inner) : ILyricFallback
+    {
+        public Task<(LyricDocument Document, string Source)?> FindAsync(TrackInfo track, CancellationToken cancellationToken) =>
+            SettingsStore.Current.TitleMatchFallback
+                ? inner.FindAsync(track, cancellationToken)
+                : Task.FromResult<(LyricDocument, string)?>(null);
     }
 
     public string? LyricSource => _sync.CurrentLyricSourceApp;

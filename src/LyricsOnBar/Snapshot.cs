@@ -1,8 +1,8 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using TaskbarLyrics.Core.Models;
 
 namespace LyricsOnBar;
 
@@ -12,46 +12,95 @@ internal static class Snapshot
     public static void Run(string folder)
     {
         Directory.CreateDirectory(folder);
-        ((App)Application.Current).DetectDisplaysOnly();
-        var track = new TrackInfo("Spotify|Tum Hi Ho|Arijit Singh", "Tum Hi Ho", "Arijit Singh", "Aashiqui 2", "Spotify", TimeSpan.FromSeconds(262));
-        var playing = new NowPlaying(track, true, TimeSpan.FromSeconds(83), DateTimeOffset.UtcNow, null, "Spotify");
-        var doc = new LyricDocument(
-        [
-            new LyricLine(TimeSpan.FromSeconds(70), "hum tere bin ab reh nahin sakte"),
-            new LyricLine(TimeSpan.FromSeconds(78), "tere bina kya wajood mera"),
-            new LyricLine(TimeSpan.FromSeconds(86), "tujhse juda gar ho jaayenge"),
-            new LyricLine(TimeSpan.FromSeconds(93), "to khud se hi ho jaayenge judaa"),
-            new LyricLine(TimeSpan.FromSeconds(100), "kyunki tum hi ho")
-        ]);
+        var app = (App)Application.Current;
+        app.DetectDisplaysOnly();
+        var s = SettingsStore.Current;
 
-        var hover = new HoverPanel { Left = -20000, Top = -20000 };
-        hover.Show();
-        hover.Update(playing, doc, 1, "LRCLIB", 250, searching: false);
-        Save(hover, Path.Combine(folder, "hover.png"));
-        hover.Close();
+        foreach (var (name, controls, sync) in new[]
+                 {
+                     ("hover-top", PanelControls.Top, true),
+                     ("hover-bottom", PanelControls.Bottom, true),
+                     ("hover-top-nosync", PanelControls.Top, false)
+                 })
+        {
+            var copy = s.Clone();
+            copy.PanelControls = controls;
+            copy.ShowSyncControls = sync;
+            var hover = new HoverPanel { Left = -20000, Top = -20000 };
+            hover.ApplyLayout(copy);
+            hover.Show();
+            hover.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false);
+            Save(hover, Path.Combine(folder, name + ".png"));
+            if (name == "hover-top") Save(hover, Path.Combine(folder, "hover-top-clear.png"), Colors.Transparent, includeMargin: true);
+            hover.Close();
+        }
 
-        var widget = new WidgetWindow { Left = -20000, Top = -20000 };
-        widget.Show(new LyricView("tere bina kya wajood mera", "tujhse juda gar ho jaayenge", null, false));
-        Save(widget, Path.Combine(folder, "widget.png"), background: Color.FromRgb(0x20, 0x20, 0x24));
-        widget.Close();
+        foreach (var (name, main, sub) in new[]
+                 {
+                     ("widget-short", "kyunki tum hi ho", "tere bina kya wajood mera"),
+                     ("widget-long", "to khud se hi ho jaayenge judaa, tujhse juda gar ho jaayenge", "kyunki tum hi ho")
+                 })
+        {
+            var widget = new WidgetWindow { Left = -20000, Top = -20000 };
+            widget.Show(new LyricView(main, sub, null, false));
+            widget.SetProgress(0.45);
+            Save(widget, Path.Combine(folder, name + ".png"), background: Color.FromRgb(0x20, 0x20, 0x24));
+            Save(widget, Path.Combine(folder, name + "-clear.png"), Colors.Transparent);
+            widget.Close();
+        }
 
-        var settings = new SettingsWindow { Left = -20000, Top = -20000, Height = 2600 };
+        // Right-click menu: same items and templates, hosted in a plain window so it can be rendered off-screen.
+        var menu = app.BuildMenu();
+        var items = menu.Items.Cast<object>().ToList();
+        menu.Items.Clear();
+        var list = new StackPanel();
+        foreach (var item in items) list.Children.Add((UIElement)item);
+        var frame = new Border
+        {
+            Padding = new Thickness(4),
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            MinWidth = 230,
+            Child = list
+        };
+        App.ApplyMenuTheme(frame.Resources);
+        frame.SetResourceReference(Border.BackgroundProperty, "MenuBg");
+        frame.SetResourceReference(Border.BorderBrushProperty, "MenuBorder");
+        var menuWindow = new Window
+        {
+            Left = -20000, Top = -20000, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
+            ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight, Content = frame, FontSize = 13
+        };
+        menuWindow.Show();
+        Save(menuWindow, Path.Combine(folder, "menu.png"));
+        menuWindow.Close();
+
+        var settings = new SettingsWindow { Left = -20000, Top = -20000, Height = 3200 };
         settings.Show();
-        settings.SetNowPlaying(playing, "LRCLIB", false);
+        settings.SetNowPlaying(PreviewSamples.Playing, "LRCLIB", false);
         Save(settings, Path.Combine(folder, "settings.png"));
         settings.Close();
     }
 
-    private static void Save(Window window, string path, Color? background = null)
+    private static void Save(Window window, string path, Color? background = null, bool includeMargin = false)
     {
         window.UpdateLayout();
         var element = (FrameworkElement)window.Content;
         var width = (int)Math.Ceiling(element.ActualWidth);
         var height = (int)Math.Ceiling(element.ActualHeight);
+        if (includeMargin)
+        {
+            // Render the whole window (margin + drop shadow) instead of just the content.
+            var root = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(window, 0);
+            element = root;
+            width = (int)Math.Ceiling(root.ActualWidth);
+            height = (int)Math.Ceiling(root.ActualHeight);
+        }
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            dc.DrawRectangle(new SolidColorBrush(background ?? Color.FromRgb(0x2B, 0x2B, 0x30)), null, new Rect(0, 0, width, height));
+            if (background != Colors.Transparent)
+                dc.DrawRectangle(new SolidColorBrush(background ?? Color.FromRgb(0x2B, 0x2B, 0x30)), null, new Rect(0, 0, width, height));
             dc.DrawRectangle(new VisualBrush(element), null, new Rect(0, 0, width, height));
         }
 

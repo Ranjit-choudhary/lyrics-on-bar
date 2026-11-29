@@ -11,6 +11,9 @@ public partial class SettingsWindow : Window
     private string _displaySignature = string.Empty;
     private readonly Dictionary<string, DisplayControls> _displayControls = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CheckBox> _scriptBoxes = new(StringComparer.Ordinal);
+    private readonly PlayerCard _topPreview;
+    private readonly PlayerCard _bottomPreview;
+    private bool _downloading;
 
     private sealed record DisplayControls(
         CheckBox Enabled, RadioButton Left, RadioButton Center, RadioButton Right,
@@ -45,6 +48,11 @@ public partial class SettingsWindow : Window
             _scriptBoxes[code] = box;
             ScriptsPanel.Children.Add(box);
         }
+
+        _topPreview = PreviewSamples.Card(PanelControls.Top, SettingsStore.Current);
+        _bottomPreview = PreviewSamples.Card(PanelControls.Bottom, SettingsStore.Current);
+        TopPreviewHost.Child = _topPreview;
+        BottomPreviewHost.Child = _bottomPreview;
 
         VersionText.Text = $"Lyrics on Bar {UpdateChecker.CurrentVersion.ToString(3)}";
         UpdateText.Text = ((App)Application.Current).AvailableUpdate is { } update
@@ -95,6 +103,23 @@ public partial class SettingsWindow : Window
             CoverBox.IsChecked = s.ShowAlbumArt;
             AnimateBox.IsChecked = s.AnimateLines;
             DimBox.IsChecked = s.DimWhenPaused;
+            SecondOnBarBox.IsChecked = s.ShowSecondLineOnBar;
+            ProgressBox.IsChecked = s.ShowLineProgress;
+            GesturesBox.IsChecked = s.BarGestures;
+            TopRadio.IsChecked = s.PanelControls == PanelControls.Top;
+            BottomRadio.IsChecked = s.PanelControls == PanelControls.Bottom;
+            var accent = (Brush)FindResource("AccentFillColorDefaultBrush");
+            var stroke = (Brush)FindResource("CardStrokeColorDefaultBrush");
+            TopOption.BorderBrush = s.PanelControls == PanelControls.Top ? accent : stroke;
+            BottomOption.BorderBrush = s.PanelControls == PanelControls.Bottom ? accent : stroke;
+            PreviewSamples.Apply(_topPreview, PanelControls.Top, s);
+            PreviewSamples.Apply(_bottomPreview, PanelControls.Bottom, s);
+            SyncBox.IsChecked = s.ShowSyncControls;
+            SyncHint.Text = s.ShowSyncControls
+                ? "The −  0.00 s  + buttons nudge this song's lyrics by a quarter second."
+                : "Hidden from the panel. Sync is still in the right-click menu on the bar.";
+            TitleMatchBox.IsChecked = s.TitleMatchFallback;
+            UpdateRecognizeUi(s);
             RomanizeBox.IsChecked = s.Romanize;
             foreach (var (code, box) in _scriptBoxes)
             {
@@ -154,7 +179,7 @@ public partial class SettingsWindow : Window
             c.Offset.Value = layout.Offset;
             c.Width.Value = layout.Width;
             c.OffsetHint.Text = layout.Offset == 0 ? "Snapped to the chosen side" : $"Moved {Math.Abs(layout.Offset):0} px {(layout.Offset < 0 ? "left" : "right")}";
-            c.WidthHint.Text = $"{layout.Width:0} px wide";
+            c.WidthHint.Text = $"Up to {layout.Width:0} px · the bar is only as wide as the lyric needs";
             c.Details.Visibility = layout.Enabled ? Visibility.Visible : Visibility.Collapsed;
         }
     }
@@ -206,7 +231,7 @@ public partial class SettingsWindow : Window
         details.Children.Add(offsetRow);
         details.Children.Add(new Separator { Margin = new Thickness(0, 10, 0, 10), Opacity = 0.4 });
 
-        var widthRow = Row("Width", string.Empty, out var widthHost, out var widthHint);
+        var widthRow = Row("Maximum width", string.Empty, out var widthHost, out var widthHint);
         var width = new Slider { Minimum = 200, Maximum = 900, SmallChange = 10, LargeChange = 50, Width = 260, VerticalAlignment = VerticalAlignment.Center };
         widthHost.Child = width;
         details.Children.Add(widthRow);
@@ -225,7 +250,7 @@ public partial class SettingsWindow : Window
         right.Checked += (_, _) => Layout(l => l.Anchor = TaskbarAnchor.Right);
         offset.ValueChanged += (_, e) => Layout(l => l.Offset = Math.Round(e.NewValue));
         width.ValueChanged += (_, e) => Layout(l => l.Width = Math.Round(e.NewValue));
-        reset.Click += (_, _) => Layout(l => { l.Anchor = TaskbarAnchor.Right; l.Offset = 0; l.Width = 380; });
+        reset.Click += (_, _) => Layout(l => { l.Anchor = TaskbarAnchor.Right; l.Offset = 0; l.Width = 420; });
 
         _displayControls[id] = new DisplayControls(enabled, left, center, right, offset, offsetHint, width, widthHint, details);
         details.Visibility = layout?.Enabled == true ? Visibility.Visible : Visibility.Collapsed;
@@ -270,6 +295,17 @@ public partial class SettingsWindow : Window
         CoverBox.Click += (_, _) => Set(s => s.ShowAlbumArt = CoverBox.IsChecked == true);
         AnimateBox.Click += (_, _) => Set(s => s.AnimateLines = AnimateBox.IsChecked == true);
         DimBox.Click += (_, _) => Set(s => s.DimWhenPaused = DimBox.IsChecked == true);
+        SecondOnBarBox.Click += (_, _) => Set(s => s.ShowSecondLineOnBar = SecondOnBarBox.IsChecked == true);
+        ProgressBox.Click += (_, _) => Set(s => s.ShowLineProgress = ProgressBox.IsChecked == true);
+        GesturesBox.Click += (_, _) => Set(s => s.BarGestures = GesturesBox.IsChecked == true);
+        TopRadio.Checked += (_, _) => Set(s => s.PanelControls = PanelControls.Top);
+        BottomRadio.Checked += (_, _) => Set(s => s.PanelControls = PanelControls.Bottom);
+        TopOption.MouseLeftButtonUp += (_, _) => TopRadio.IsChecked = true;
+        BottomOption.MouseLeftButtonUp += (_, _) => BottomRadio.IsChecked = true;
+        SyncBox.Click += (_, _) => Set(s => s.ShowSyncControls = SyncBox.IsChecked == true);
+        TitleMatchBox.Click += (_, _) => Set(s => s.TitleMatchFallback = TitleMatchBox.IsChecked == true);
+        RecognizeBox.Click += (_, _) => Set(s => s.RecognizeVocals = RecognizeBox.IsChecked == true);
+        ModelButton.Click += async (_, _) => await DownloadModelAsync();
         RomanizeBox.Click += (_, _) => Set(s => s.Romanize = RomanizeBox.IsChecked == true);
         SecondLineBox.SelectionChanged += (_, _) => Set(s => s.SecondLine = SecondLineOptions[Math.Max(0, SecondLineBox.SelectedIndex)].Value);
         StartupBox.Click += (_, _) => Set(s => s.StartWithWindows = StartupBox.IsChecked == true);
@@ -309,6 +345,47 @@ public partial class SettingsWindow : Window
             }
         };
         GitHubButton.Click += (_, _) => OpenUrl($"https://github.com/{UpdateChecker.Repository}");
+    }
+
+    private void UpdateRecognizeUi(Settings s)
+    {
+        var ready = SpeechModel.IsReady;
+        RecognizeBox.IsChecked = s.RecognizeVocals && ready;
+        RecognizeBox.IsEnabled = ready;
+        ModelPanel.Visibility = ready ? Visibility.Collapsed : Visibility.Visible;
+        if (!_downloading)
+        {
+            RecognizeHint.Text = ready
+                ? "Runs only while a song has no lyrics anywhere. Uses an on-device Whisper model; audio never leaves this PC. The words show a few seconds after they're sung and may be imperfect."
+                : "Needs a one-time 57 MB download of an on-device speech model (Whisper base). Off until you turn it on.";
+        }
+    }
+
+    private async Task DownloadModelAsync()
+    {
+        if (_downloading) return;
+        _downloading = true;
+        ModelButton.IsEnabled = false;
+        ModelProgress.Visibility = Visibility.Visible;
+        RecognizeHint.Text = "Downloading the speech model…";
+        try
+        {
+            var progress = new Progress<double>(p => ModelProgress.Value = Math.Min(1, p));
+            await Task.Run(() => VocalRecognizer.DownloadModelAsync(progress, CancellationToken.None));
+            _downloading = false;
+            Set(s => s.RecognizeVocals = true);
+        }
+        catch (Exception exception)
+        {
+            _downloading = false;
+            RecognizeHint.Text = $"Download failed ({exception.Message}). Check your connection and try again.";
+        }
+        finally
+        {
+            ModelButton.IsEnabled = true;
+            ModelProgress.Visibility = Visibility.Collapsed;
+            UpdateRecognizeUi(SettingsStore.Current);
+        }
     }
 
     private static void OpenUrl(string url)

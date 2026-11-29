@@ -20,3 +20,12 @@ Lyricify.Lyrics.Helper, F23.StringSimilarity, OpenCC, Microsoft.EntityFrameworkC
 Lyrics come from LRCLIB (community-run, free), QQ Music, NetEase Cloud Music and Kugou. Romanization for
 dictionary-based scripts (Japanese kanji, Chinese, Urdu/Arabic) and optional English meanings use Google
 Translate's public web endpoint. Lyrics remain the property of their respective rights holders.
+
+## Optional listening fallback
+
+Used only when the user turns on "listen to the song" in Settings.
+
+- **Whisper.net** by Sandro Hanea: MIT licence. https://github.com/sandrohanea/whisper.net
+- **whisper.cpp / ggml** by Georgi Gerganov and contributors: MIT licence. https://github.com/ggerganov/whisper.cpp
+- **Whisper model weights** (base, downloaded on demand) by OpenAI: MIT licence. https://github.com/openai/whisper
+- **NAudio** by Mark Heath and contributors: MIT licence. https://github.com/naudio/NAudio

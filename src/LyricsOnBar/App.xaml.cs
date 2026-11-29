@@ -36,6 +36,9 @@ public partial class App : Application
     private bool _userHidden;
     private string _layoutSignature = string.Empty;
     private string? _lastTrackId;
+    private VocalRecognizer? _recognizer;
+    private string? _heardLine;
+    private string? _heardForTrack;
 
     /// <summary>Monitors detected at the last layout pass (left to right).</summary>
     public List<DisplayInfo> CurrentDisplays { get; private set; } = [];
@@ -245,6 +248,8 @@ public partial class App : Application
         if (_foregroundHook != IntPtr.Zero) Native.UnhookWinEvent(_foregroundHook);
         if (_messageWindow is not null) Native.UnregisterHotKey(_messageWindow.Handle, HotkeyId);
         _tray?.Dispose();
+        _recognizer?.Dispose();
+        SettingsStore.Flush();
         _media?.Dispose();
         _engine?.Dispose();
         _instanceMutex?.Dispose();
@@ -317,6 +322,7 @@ public partial class App : Application
                 widget.HoverEnded += _ => _hoverTimer?.Start();
                 widget.Clicked += OnWidgetClicked;
                 widget.MenuRequested += ShowWidgetMenu;
+                widget.Gesture += OnGesture;
                 _widgets[bar.DisplayId] = widget;
             }
 
@@ -332,6 +338,7 @@ public partial class App : Application
     {
         foreach (var widget in _widgets.Values) widget.ApplyStyle(SettingsStore.Current);
         _hover?.ApplyTheme();
+        _hover?.ApplyLayout(SettingsStore.Current);
     }
 
     private void OnSettingsChanged(Settings previous, Settings next)
@@ -402,11 +409,18 @@ public partial class App : Application
             var playing = _media.Current;
             var frame = await _engine.GetFrameAsync(playing);
             _currentIndex = frame.CurrentLineIndex;
+            UpdateRecognizer(playing);
             var view = _userHidden ? null : BuildView(playing, frame);
             if (view != _lastView || _userHidden)
             {
                 _lastView = view;
                 foreach (var widget in _widgets.Values) widget.Show(view);
+            }
+
+            if (view is { IsStatus: false } && playing is not null)
+            {
+                var progress = LineProgress(playing);
+                foreach (var widget in _widgets.Values) widget.SetProgress(progress);
             }
 
             if (_hover is { IsVisible: true })
@@ -445,7 +459,15 @@ public partial class App : Application
         if (doc is null || doc.Lines.Count == 0 ||
             frame.CurrentLine == LyricSyncService.SearchingText || frame.CurrentLine == LyricSyncService.NoLyricsText)
         {
-            var status = _engine.IsSearching ? "Searching lyrics…" : "No synced lyrics for this song";
+            if (!_engine.IsSearching && _heardForTrack == track.Id && _heardLine is { } heard)
+            {
+                // Last resort: words recognised from the audio on this PC.
+                return new LyricView(heard, paused ? "Paused" : "♪ heard from the song · may lag a few seconds", playing.Cover, IsStatus: false, paused);
+            }
+
+            var status = _engine.IsSearching ? "Searching lyrics…"
+                : settings.RecognizeVocals && SpeechModel.IsReady && playing.IsPlaying ? "No lyrics online · listening to the song…"
+                : "No synced lyrics for this song";
             return new LyricView(heading, status, playing.Cover, IsStatus: true, paused);
         }
 
@@ -470,6 +492,64 @@ public partial class App : Application
         }
 
         return new LyricView(main, sub, playing.Cover, IsStatus: false, paused);
+    }
+
+    /// <summary>How far playback is through the current line (0…1), for the strip under the lyric.</summary>
+    private double LineProgress(NowPlaying playing)
+    {
+        if (_engine?.Document is not { Lines.Count: > 0 } doc || _currentIndex < 0 || _currentIndex >= doc.Lines.Count) return 0;
+        var position = playing.CurrentPosition + TimeSpan.FromMilliseconds(_engine.GetOffsetMs(playing.Track));
+        var start = doc.Lines[_currentIndex].Timestamp;
+        var end = _currentIndex + 1 < doc.Lines.Count ? doc.Lines[_currentIndex + 1].Timestamp : start + TimeSpan.FromSeconds(5);
+        if (playing.Track.Duration > TimeSpan.Zero && end > playing.Track.Duration) end = playing.Track.Duration;
+        var length = (end - start).TotalMilliseconds;
+        return length <= 0 ? 1 : Math.Clamp((position - start).TotalMilliseconds / length, 0, 1);
+    }
+
+    /// <summary>Runs the opt-in audio recogniser only while a playing song has no lyrics at all.</summary>
+    private void UpdateRecognizer(NowPlaying? playing)
+    {
+        var needed = SettingsStore.Current.RecognizeVocals && SpeechModel.IsReady && !_userHidden &&
+                     playing is { IsPlaying: true } && _engine is { IsSearching: false, Document: null or { Lines.Count: 0 } };
+        if (playing?.Track.Id != _heardForTrack)
+        {
+            _heardForTrack = playing?.Track.Id;
+            _heardLine = null;
+        }
+
+        if (needed && _recognizer is not { IsRunning: true })
+        {
+            if (_recognizer is null)
+            {
+                _recognizer = new VocalRecognizer();
+                _recognizer.Heard += text => Dispatcher.BeginInvoke(() =>
+                {
+                    _heardLine = text;
+                    _lastView = null;
+                    EnsureTicking();
+                });
+            }
+
+            _recognizer.Start();
+        }
+        else if (!needed && _recognizer is { IsRunning: true })
+        {
+            _recognizer.Stop();
+        }
+    }
+
+    private void OnGesture(string gesture)
+    {
+        if (gesture == "playpause")
+        {
+            OnHoverCommand("playpause");
+            return;
+        }
+
+        if (_engine?.Document is not { Lines.Count: > 0 } doc) return;
+        var target = gesture == "line-prev" ? _currentIndex - 1 : _currentIndex + 1;
+        target = Math.Clamp(target, 0, doc.Lines.Count - 1);
+        OnHoverCommand($"seek:{(long)doc.Lines[target].Timestamp.TotalMilliseconds}");
     }
 
     // ---------- Hover panel & menu ----------
@@ -514,6 +594,7 @@ public partial class App : Application
             _hover = new HoverPanel();
             _hover.MouseLeave += (_, _) => _hoverTimer?.Start();
             _hover.Command += OnHoverCommand;
+            _hover.ApplyLayout(SettingsStore.Current);
         }
 
         _hover.Update(_media.Current, _engine?.Document, _currentIndex, _engine?.LyricSource,
@@ -577,66 +658,124 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Short right-click menu, opened just below the bar (above it for a bottom taskbar) so it never covers the lyric.
+    /// Flat rows with no icon gutter; sync works here too, even when its buttons are hidden from the hover panel.
+    /// </summary>
     private void ShowWidgetMenu(WidgetWindow widget)
     {
         _hover?.Hide();
-        var s = SettingsStore.Current;
-        var menu = new ContextMenu();
-        menu.Items.Add(Item("Open Lyrics on Bar", OpenSettings, bold: true));
-        menu.Items.Add(new Separator());
-
-        var displays = new MenuItem { Header = "Show on" };
-        foreach (var (display, index) in CurrentDisplays.Select((d, i) => (d, i)))
-        {
-            var layout = s.LayoutFor(display.Id);
-            var id = display.Id;
-            var item = Check(display.Label(index + 1), layout?.Enabled == true, () => SetDisplayEnabled(id, layout?.Enabled != true));
-            item.IsEnabled = display.Taskbar is not null;
-            displays.Items.Add(item);
-        }
-
-        menu.Items.Add(displays);
-
-        if (widget.Bar is { } bar && s.LayoutFor(bar.DisplayId) is { } current)
-        {
-            var position = new MenuItem { Header = "Position on this display" };
-            foreach (var (anchor, label) in new[] { (TaskbarAnchor.Left, "Left"), (TaskbarAnchor.Center, "Center"), (TaskbarAnchor.Right, "Right") })
-            {
-                position.Items.Add(Check(label, current.Anchor == anchor, () => SettingsStore.Update(x =>
-                {
-                    if (x.LayoutFor(bar.DisplayId) is { } l) { l.Anchor = anchor; l.Offset = 0; }
-                })));
-            }
-
-            menu.Items.Add(position);
-        }
-
-        var second = new MenuItem { Header = "Second line" };
-        foreach (var (mode, label) in new[] { (SecondLine.None, "Next lyric line"), (SecondLine.EnglishMeaning, "English meaning"), (SecondLine.Original, "Original script") })
-            second.Items.Add(Check(label, s.SecondLine == mode, () => SettingsStore.Update(x => x.SecondLine = mode)));
-        menu.Items.Add(second);
-
-        menu.Items.Add(Check("Write lyrics in English letters", s.Romanize, () => SettingsStore.Update(x => x.Romanize = !x.Romanize)));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Copy lyrics", CopyLyrics));
-        menu.Items.Add(Item("Search lyrics again", ClearLyricCache));
-        menu.Items.Add(Item("Hide for now  (Ctrl+Alt+L)", ToggleUserHidden));
-        menu.Items.Add(Item("Exit Lyrics on Bar", ExitApp));
-
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        var menu = BuildMenu();
+        var topTaskbar = widget.Bar is { } bar && bar.TaskbarRect.Top <= bar.MonitorRect.Top;
+        menu.PlacementTarget = widget.Pill;
+        menu.Placement = topTaskbar ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.Top;
+        menu.VerticalOffset = topTaskbar ? 6 : -6;
         menu.IsOpen = true;
     }
 
-    private static MenuItem Item(string header, Action action, bool bold = false)
+    internal ContextMenu BuildMenu()
     {
-        var item = new MenuItem { Header = header, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
-        item.Click += (_, _) => action();
-        return item;
+        var s = SettingsStore.Current;
+        var menu = new ContextMenu { Style = (Style)FindResource("FlatMenu") };
+        ApplyMenuTheme(menu.Resources);
+
+        menu.Items.Add(Item("Open Lyrics on Bar", OpenSettings, bold: true));
+        menu.Items.Add(Divider());
+
+        if (_media?.Current?.Track is { } track && _engine?.LyricSource is not null)
+        {
+            menu.Items.Add(SyncRow(track));
+        }
+        else if (_media is null)
+        {
+            menu.Items.Add(SyncRow(PreviewSamples.Track)); // --snapshot preview
+        }
+
+        var modes = new[] { (SecondLine.None, "Next line"), (SecondLine.EnglishMeaning, "English meaning"), (SecondLine.Original, "Original script") };
+        var second = Item("Second line", () => { }, hint: modes.First(m => m.Item1 == s.SecondLine).Item2 + "  ›");
+        second.StaysOpenOnClick = true;
+        second.Click += (_, _) =>
+        {
+            var index = (Array.FindIndex(modes, m => m.Item1 == SettingsStore.Current.SecondLine) + 1) % modes.Length;
+            SettingsStore.Update(x => x.SecondLine = modes[index].Item1);
+            second.InputGestureText = modes[index].Item2 + "  ›";
+        };
+        menu.Items.Add(second);
+
+        var romanize = Item("English letters", () => { }, hint: s.Romanize ? "On" : "Off");
+        romanize.StaysOpenOnClick = true;
+        romanize.Click += (_, _) =>
+        {
+            SettingsStore.Update(x => x.Romanize = !x.Romanize);
+            romanize.InputGestureText = SettingsStore.Current.Romanize ? "On" : "Off";
+        };
+        menu.Items.Add(romanize);
+        menu.Items.Add(Divider());
+        menu.Items.Add(Item("Search lyrics again", ClearLyricCache));
+        menu.Items.Add(Item("Hide for now", ToggleUserHidden, hint: "Ctrl+Alt+L"));
+        menu.Items.Add(Item("Exit", ExitApp));
+        return menu;
     }
 
-    private static MenuItem Check(string header, bool isChecked, Action action)
+    internal static void ApplyMenuTheme(ResourceDictionary resources)
     {
-        var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = isChecked };
+        var light = PlayerCard.IsAppsLight();
+        System.Windows.Media.SolidColorBrush Brush(byte a, byte r, byte g, byte b) => new(System.Windows.Media.Color.FromArgb(a, r, g, b));
+        resources["MenuBg"] = light ? Brush(0xFF, 0xF9, 0xF9, 0xFB) : Brush(0xFF, 0x2A, 0x2A, 0x30);
+        resources["MenuFg"] = light ? Brush(0xFF, 0x18, 0x18, 0x1C) : Brush(0xFF, 0xF2, 0xF2, 0xF5);
+        resources["MenuHover"] = light ? Brush(0x12, 0, 0, 0) : Brush(0x1C, 0xFF, 0xFF, 0xFF);
+        resources["MenuBorder"] = light ? Brush(0x1C, 0, 0, 0) : Brush(0x26, 0xFF, 0xFF, 0xFF);
+    }
+
+    /// <summary>"Sync   −  +0.25 s  +" row; the buttons keep the menu open so several nudges are quick.</summary>
+    private MenuItem SyncRow(TaskbarLyrics.Core.Models.TrackInfo track)
+    {
+        var label = new TextBlock { Text = "Sync", VerticalAlignment = VerticalAlignment.Center };
+        var value = new TextBlock { MinWidth = 50, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.8 };
+        void Refresh()
+        {
+            var ms = _engine?.GetOffsetMs(track) ?? 0;
+            value.Text = ms == 0 ? "0.00 s" : $"{ms / 1000.0:+0.00;-0.00} s";
+        }
+
+        Button Mini(string glyph, string tip, Func<Task> act)
+        {
+            var b = new Button { Content = glyph, ToolTip = tip, Style = (Style)FindResource("MenuMiniButton") };
+            b.Click += async (_, e) =>
+            {
+                e.Handled = true;
+                await act();
+                Refresh();
+                EnsureTicking();
+            };
+            return b;
+        }
+
+        var row = new Grid { MinWidth = 196 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var controls = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, -4, -6, -4) };
+        controls.Children.Add(Mini("", "Lyrics late? Show them 0.25 s earlier", () => _engine!.NudgeOffsetAsync(track, +250)));
+        controls.Children.Add(value);
+        controls.Children.Add(Mini("", "Lyrics early? Show them 0.25 s later", () => _engine!.NudgeOffsetAsync(track, -250)));
+        Grid.SetColumn(controls, 1);
+        row.Children.Add(label);
+        row.Children.Add(controls);
+        Refresh();
+        return new MenuItem { Header = row, StaysOpenOnClick = true, Style = (Style)FindResource("FlatMenuItem") };
+    }
+
+    private Separator Divider() => new() { Style = (Style)FindResource("FlatSeparator") };
+
+    private MenuItem Item(string header, Action action, bool bold = false, string? hint = null)
+    {
+        var item = new MenuItem
+        {
+            Header = header,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            InputGestureText = hint ?? string.Empty,
+            Style = (Style)FindResource("FlatMenuItem")
+        };
         item.Click += (_, _) => action();
         return item;
     }
