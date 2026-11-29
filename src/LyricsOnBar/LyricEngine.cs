@@ -6,7 +6,8 @@ namespace LyricsOnBar;
 
 /// <summary>
 /// Thin wrapper over the TaskbarLyrics lyric engine: finds synced lyrics (LRCLIB → QQ Music → NetEase → Kugou,
-/// synced beats plain), keeps them in sync with playback, and writes them in English letters.
+/// synced beats plain; then a title-only match and JioSaavn as last resorts), keeps them in sync with playback,
+/// and writes them in English letters.
 /// </summary>
 public sealed class LyricEngine : IDisposable
 {
@@ -41,10 +42,11 @@ public sealed class LyricEngine : IDisposable
             coordinator,
             getTrackLeadTime: (track, source) => TimeSpan.FromMilliseconds(_offsets.GetOffsetMilliseconds(track, source)),
             enricher: _readability,
-            fallback: new SettingsGatedFallback(_titleFallback));
+            fallback: new LyricFallbackChain(new SettingsGatedFallback(_titleFallback), _jioSaavn));
     }
 
     private readonly LrcLibTitleFallback _titleFallback = new();
+    private readonly JioSaavnFallback _jioSaavn = new();
 
     /// <summary>Title-only LRCLIB match (covers, re-uploads), used only when the setting is on.</summary>
     private sealed class SettingsGatedFallback(ILyricFallback inner) : ILyricFallback
@@ -99,5 +101,7 @@ public sealed class LyricEngine : IDisposable
         _sync.Dispose();
         _readability.Dispose();
         _offsets.Dispose();
+        _titleFallback.Dispose();
+        _jioSaavn.Dispose();
     }
 }
