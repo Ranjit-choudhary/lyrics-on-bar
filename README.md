@@ -5,90 +5,139 @@
 <h1 align="center">Lyrics on Bar</h1>
 
 <p align="center">
-  Synced lyrics for whatever you're playing, right on your Windows taskbar, written in letters you can read.
+  <b>See the lyrics of the song you're playing, right on your Windows taskbar.</b><br>
+  Timed to the music, one line at a time, in letters you can read.
 </p>
 
 <p align="center">
-  <img src="docs/taskbar-bar.png" alt="Lyrics on Bar sitting in the taskbar">
+  <a href="../../releases/latest"><b>⬇ Download for Windows</b></a> &nbsp;·&nbsp; Free &nbsp;·&nbsp; No account &nbsp;·&nbsp; No ads
 </p>
-
-## In use
-
-Hover the bar and a mini music player opens next to the taskbar: a big album cover with the song's name on it, a seek bar, and the lyrics around the current line. Point at the cover and the controls fade in over it: shuffle, previous, a big play/pause, next and repeat.
-Click any line to jump the song there.
 
 <p align="center">
-  <img src="docs/in-use.png" alt="Hover panel open under a top taskbar">
+  <img src="docs/taskbar-bar.png" alt="Lyrics on Bar showing a lyric line in the Windows taskbar">
 </p>
 
-Taskbar at the bottom? Put the player at the bottom so the controls are nearest the bar. Settings shows a live preview of each:
+## What it does
 
-| Player on top (pointer on the cover) | Player at the bottom (pointer elsewhere) |
+Play a song in Spotify, YouTube or any music app. The current line of the lyrics shows up in your taskbar and
+moves along with the song, so you can sing along while you work.
+
+### 🎤 Lyrics you can actually read
+Songs in Hindi, Punjabi, Korean, Japanese, Russian and more are written in **English letters**, so you can sing the
+real words even if you can't read the script.
+
+| Original | What you see |
+|---|---|
+| तुम ही हो | *tum hi ho* |
+| 사랑해 | *saranghae* |
+| 無敵の笑顔 | *muteki no egao* |
+
+Can read the original script? Tell the app, and it keeps those languages as they are. You can also show the
+**English meaning** of each line underneath.
+
+### 🎵 A mini music player, one hover away
+Rest your pointer on the lyrics and a player opens: the album cover, play / pause, next, previous, shuffle, repeat,
+a seek bar, and the lines around the one being sung. **Click any line to jump the song there.**
+
+<p align="center">
+  <img src="docs/in-use.png" alt="The mini player open under the taskbar">
+</p>
+
+Prefer the player below the lyrics? Pick that in Settings.
+
+| Player on top | Player at the bottom |
 |:---:|:---:|
-| <img src="docs/hover-panel.png" width="330" alt="Controls on top"> | <img src="docs/hover-panel-bottom.png" width="330" alt="Controls at the bottom"> |
+| <img src="docs/hover-panel.png" width="300" alt="Player above the lyrics"> | <img src="docs/hover-panel-bottom.png" width="300" alt="Player below the lyrics"> |
 
-### Floating player
-
-Click the **pin** in the panel and it stays open as a floating mini player. Drag it anywhere; it remembers the spot,
-comes back when music plays, and hides over fullscreen games. Click the pin again to close it.
+### 📌 Keep it floating
+Click the **pin** and the player stays on screen. Drag it anywhere you like. It remembers the spot and hides
+itself when you play a game in fullscreen.
 
 <p align="center">
-  <img src="docs/floating.png" width="360" alt="Floating player">
+  <img src="docs/floating.png" width="340" alt="Floating player">
 </p>
 
-Right-click the bar for a short menu. It opens under the bar, so it never covers the lyric:
+### 🖱️ Quick controls
+Right-click the lyrics for a short menu: music controls, lyric timing, what the second line shows, and more.
 
 <p align="center">
   <img src="docs/menu.png" width="230" alt="Right-click menu">
 </p>
 
-## Why
+## Everything it can do
 
-Most taskbar lyric apps show lyrics only in their original script, often aren't synced, and give up when
-one website doesn't have the song. Lyrics on Bar:
+- **Works with almost any player**: Spotify, YouTube and other music in Chrome, Edge, Firefox or Brave, and any app that shows up in Windows' volume controls.
+- **Finds lyrics for nearly every song**: it searches several lyric services one after another, and even finds covers and re-uploads.
+- **Last resort for rare songs** (optional): it can listen to the song and write down the words, all on your PC.
+- **Fix the timing yourself**: lyrics a little early or late? Nudge them in a quarter-second step; it's remembered for that song.
+- **Six colours**: violet, rose, amber, emerald, sky, or one taken from each song's cover.
+- **Fits your setup**: taskbar at the top or bottom, several monitors, light or dark mode, touch screens.
+- **Handy shortcuts**: scroll over the lyrics to skip lines, middle-click to play / pause, **Ctrl + Alt + L** to hide.
+- **Spotify Like button** (optional): add the song to your Liked Songs from the player.
+- **Light on your PC**: opens in under a second and uses almost no CPU.
+- **Private**: no account, no ads, no tracking. Only the song's name and artist are used to look up lyrics.
 
-- **Syncs line by line** with Spotify (and YouTube or any other player in Chrome, Edge, Firefox or Brave)
-- **Writes every line in English letters**: तुम ही हो → *tum hi ho*, 사랑해 → *saranghae*, 無敵の笑顔 → *muteki no egao*.
-  This is transliteration, not translation, so you sing the real words.
-- **Keeps the languages you can read** in their own script (for example, tick Hindi to keep Devanagari)
-- **Doesn't give up**: LRCLIB → QQ Music → NetEase → Kugou, then a title-only match that finds covers and re-uploads,
-  then (opt-in) listening to the song on your PC. A slow source is skipped instead of making you wait.
-- **Stays light**: native WPF, no embedded browser, about 0.05% CPU and ~165 MB RAM while playing
+## Simple settings
 
-## Features
-
-| | |
-|---|---|
-| Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom, and on Windows 10 with a taskbar on the left or right (the bar then sits beside it, near the clock). |
-| Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | A mini player with a **big cover**; title on a gradient, controls appear when you point at it (on a touch screen, tap the cover). Over a blurred copy of the cover: a **seek bar** (click or drag to seek), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons (off by default, under Advanced), and nearby lines (**click a line to jump there**). Player above or below the lyrics. **Pin it** to keep it open as a floating player. Don't want it popping up? Turn off *Open the player when I hover over the bar* in Settings → Appearance, and just click the bar instead. |
-| Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
-| Right-click | **Shuffle, previous, play/pause, next, repeat**, then open, sync nudge, second line, English letters on/off, search again, hide, exit |
-| Additional features | Off until you turn them on in Settings. **Like button for Spotify**: a heart in the panel that saves the song to your Liked Songs (one-time sign-in with your own Spotify developer app). |
-| Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |
-| Offline romanization | Hindi, Marathi, Punjabi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Korean, Russian and Japanese kana work without internet |
-| Hotkey | **Ctrl + Alt + L** hides or shows the lyrics |
-| Polish | **Six colours** to pick from (violet, rose, amber, emerald, sky, or taken from each song's cover), dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check, appears in under a second |
-
-Settings has five short pages: **General**, **Appearance**, **Lyrics**, **Advanced** (sync buttons, the Spotify Like button, the lyric cache) and **About**.
+Five short pages: **General**, **Appearance**, **Lyrics**, **Advanced** and **About**. Most people never need
+to open them.
 
 <p align="center">
-  <img src="docs/settings.png" width="640" alt="Settings, Appearance page">
+  <img src="docs/settings.png" width="620" alt="Settings window, Appearance page">
 </p>
 
-## Install
+## Get started
 
-1. Download from the [latest release](../../releases/latest):
-   - `LyricsOnBar-win-x64.zip` for most PCs (Intel or AMD)
-   - `LyricsOnBar-win-arm64.zip` for ARM PCs (Snapdragon / Copilot+ PCs). Not sure? Settings → System → About → *System type*.
-2. Unzip anywhere (for example `C:\Apps\LyricsOnBar`) and run **LyricsOnBar.exe**. No installer, and no .NET needed.
-3. A desktop shortcut is created on first run. Play a song in Spotify.
+1. **Download** from the [latest release](../../releases/latest):
+   - `LyricsOnBar-win-x64.zip` for most PCs.
+   - `LyricsOnBar-win-arm64.zip` for Snapdragon / Copilot+ PCs. Not sure which one you have? Check Settings → System → About → *System type*.
+2. **Unzip** it anywhere and open **LyricsOnBar.exe**. Nothing to install.
+3. **Play a song.** That's it.
 
-Windows SmartScreen may warn about an unsigned app; choose **More info → Run anyway**. Releases are built from this repository by GitHub Actions; signing is being set up ([code signing policy](CODE_SIGNING_POLICY.md)).
+Works on Windows 10 (version 2004 or later) and Windows 11.
 
-Requires Windows 10 (version 2004 or later) or Windows 11, on x64 or ARM64. Works with mouse, touch and pen.
+## Questions
 
-## Build from source
+<details>
+<summary><b>Windows says "Windows protected your PC". Is it safe?</b></summary>
+
+Yes. Windows shows this for new apps that aren't signed yet. Click **More info → Run anyway**.
+Every download is built automatically from the code in this repository, and signing is being set up
+(see the [code signing policy](CODE_SIGNING_POLICY.md)).
+</details>
+
+<details>
+<summary><b>No lyrics are showing for my song.</b></summary>
+
+Some songs (especially new or rare ones) have no synced lyrics anywhere yet. Right-click the lyrics and choose
+**Search lyrics again**, or turn on *listen to the song* under Settings → Lyrics.
+</details>
+
+<details>
+<summary><b>Does it send my data anywhere?</b></summary>
+
+Only the song's title, artist, album and length go to lyric services, to find the lyrics. There's no account,
+analytics or tracking. Details in [PRIVACY.md](PRIVACY.md).
+</details>
+
+<details>
+<summary><b>How do I stop the player from popping up when I hover?</b></summary>
+
+Settings → Appearance → untick *Open the player when I hover over the bar*. Then just click the lyrics when you
+want the player.
+</details>
+
+<details>
+<summary><b>How do I remove it?</b></summary>
+
+Right-click the lyrics → **Exit**, then delete the folder. Your settings are in `%AppData%\LyricsOnBar` if you
+want to remove those too.
+</details>
+
+## For developers
+
+<details>
+<summary>Build from source, and how it works</summary>
 
 ```powershell
 git clone https://github.com/Ranjit-choudhary/lyrics-on-bar.git
@@ -98,25 +147,22 @@ dotnet publish src/LyricsOnBar -c Release -r win-x64 --self-contained -p:Publish
 ```
 
 Needs the .NET 10 SDK. `LyricsOnBar.exe --snapshot <folder>` renders the panel, bar, menu and settings to PNGs
-without showing any window, which is handy for checking UI changes.
+without showing any window.
 
-## How it works
+- **Now playing:** Windows' media session API (the one the volume flyout uses).
+- **Lyrics:** a multi-source search and matching engine adapted from [TaskbarLyrics](https://github.com/ANYNC/TaskbarLyrics) (MIT): LRCLIB first, then QQ Music, NetEase and Kugou, preferring synced lyrics.
+- **English letters:** rule-based for phonetic scripts; Japanese kanji, Chinese and Urdu use Google Translate's free web endpoint, cached.
+- **Listening fallback:** WASAPI loopback audio transcribed on the device by [whisper.cpp](https://github.com/ggerganov/whisper.cpp) via [Whisper.net](https://github.com/sandrohanea/whisper.net).
+- **Releases:** pushing a `v*` tag builds x64 and ARM64 with GitHub Actions. `packaging/build-msix.ps1` builds the Microsoft Store package ([docs/STORE.md](docs/STORE.md)).
 
-- **Now playing:** Windows' media session API (the same one the volume flyout uses). It's event-driven and the position is extrapolated between updates.
-- **Lyrics:** a multi-source search and matching engine adapted from [TaskbarLyrics](https://github.com/ANYNC/TaskbarLyrics) (MIT), changed to try LRCLIB first, prefer synced lyrics and skip sources that keep timing out.
-- **Romanization:** rule-based for phonetic scripts. Japanese kanji, Chinese and Urdu go through Google Translate's free web endpoint with caching and back-off.
-- **Listening fallback (opt-in):** system audio is captured with WASAPI loopback and transcribed on the device by [whisper.cpp](https://github.com/ggerganov/whisper.cpp) through [Whisper.net](https://github.com/sandrohanea/whisper.net). It only runs while a song has no lyrics anywhere; audio never leaves the PC. Words appear a few seconds after they're sung.
-
-Settings live in `%AppData%\LyricsOnBar\settings.json`; logs in `%LocalAppData%\LyricsOnBar\Logs`.
-
-## Privacy
-
-No accounts, ads, analytics or telemetry. Only the song's title, artist, album and length go to the lyric services. See [PRIVACY.md](PRIVACY.md).
-
-## Microsoft Store
-
-`packaging/build-msix.ps1` builds the Store package (MSIX). [docs/STORE.md](docs/STORE.md) lists what the Store requires, what's done, and the submission steps.
+Settings: `%AppData%\LyricsOnBar\settings.json`. Logs: `%LocalAppData%\LyricsOnBar\Logs`.
+</details>
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Lyrics belong to their respective rights holders; this app only displays what public lyric services return.
+MIT. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Lyrics belong to their
+rights holders; the app only shows what public lyric services return.
+
+<p align="center">
+  Made by <a href="https://ranjit.cc">Ranjit Choudhary</a> · If you like it, give it a ⭐
+</p>
