@@ -44,6 +44,8 @@ public sealed class MediaWatcher : IDisposable
     private MediaSession? _session;
     private string? _coverTrackId;
     private BitmapSource? _cover;
+    // Spotify first reports its own logo as the picture, then the album art a moment later: re-read on every update.
+    private volatile bool _coverDirty;
     private bool _disposed;
 
     public MediaWatcher(Dispatcher dispatcher)
@@ -100,7 +102,11 @@ public sealed class MediaWatcher : IDisposable
                 if (_hooked.Add(session))
                 {
                     session.PlaybackInfoChanged += (_, _) => Schedule();
-                    session.MediaPropertiesChanged += (_, _) => Schedule();
+                    session.MediaPropertiesChanged += (_, _) =>
+                    {
+                        _coverDirty = true;
+                        Schedule();
+                    };
                     session.TimelinePropertiesChanged += (_, _) => Schedule();
                 }
             }
@@ -170,14 +176,29 @@ public sealed class MediaWatcher : IDisposable
         if (_coverTrackId != trackId)
         {
             _coverTrackId = trackId;
+            _coverDirty = false;
             _cover = await ReadCoverAsync(props.Thumbnail);
+            _ = RecheckCoverAsync(trackId);
         }
-        else if (_cover is null && props.Thumbnail is not null)
+        else if (_coverDirty || (_cover is null && props.Thumbnail is not null))
         {
-            _cover = await ReadCoverAsync(props.Thumbnail);
+            _coverDirty = false;
+            _cover = await ReadCoverAsync(props.Thumbnail) ?? _cover;
         }
 
         return new NowPlaying(track, isPlaying, position, takenAt, _cover, appName);
+    }
+
+    /// <summary>Some players never send a second update after swapping in the real cover, so look again shortly after.</summary>
+    private async Task RecheckCoverAsync(string trackId)
+    {
+        foreach (var delay in new[] { 1500, 2500 })
+        {
+            await Task.Delay(delay);
+            if (_disposed || _coverTrackId != trackId) return;
+            _coverDirty = true;
+            Schedule();
+        }
     }
 
     private static async Task<BitmapSource?> ReadCoverAsync(IRandomAccessStreamReference? reference)

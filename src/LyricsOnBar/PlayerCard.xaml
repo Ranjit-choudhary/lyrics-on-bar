@@ -67,7 +67,7 @@
             </Setter>
         </Style>
 
-        <!-- Small buttons: sync −/+, copy, settings -->
+        <!-- Small buttons: sync −/+, settings -->
         <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource RoundButton}">
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="28" />
@@ -95,7 +95,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Border x:Name="Card" CornerRadius="12" BorderThickness="1" Padding="14,12" Width="344">
+    <Border x:Name="Card" CornerRadius="12" BorderThickness="1" Padding="14,12" Width="324">
         <DockPanel x:Name="Layout" LastChildFill="True">
 
             <!-- Controls: one line -->
@@ -122,7 +122,6 @@
                         </StackPanel>
                     </Border>
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="CopyButton" Style="{StaticResource SmallButton}" Content="&#xE8C8;" ToolTip="Copy all lyrics" />
                         <Button x:Name="SettingsButton" Style="{StaticResource SmallButton}" Content="&#xE713;" ToolTip="Open Lyrics on Bar" />
                     </StackPanel>
                 </Grid>

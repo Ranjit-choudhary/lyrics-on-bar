@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TaskbarLyrics.Core.Services;
@@ -37,19 +37,19 @@ public sealed class Settings
 {
     public static readonly ReadableScript[] Scripts =
     [
-        new("hi", "Hindi / Marathi / Nepali", "हिन्दी"),
-        new("pa", "Punjabi (Gurmukhi)", "ਪੰਜਾਬੀ"),
-        new("bn", "Bengali / Assamese", "বাংলা"),
-        new("gu", "Gujarati", "ગુજરાતી"),
-        new("ta", "Tamil", "தமிழ்"),
-        new("te", "Telugu", "తెలుగు"),
-        new("kn", "Kannada", "ಕನ್ನಡ"),
-        new("ml", "Malayalam", "മലയാളം"),
-        new("auto:arabic", "Urdu / Arabic / Persian", "اردو"),
-        new("auto:cyrillic", "Russian / Ukrainian", "Русский"),
-        new("ko", "Korean", "한국어"),
-        new("ja", "Japanese", "日本語"),
-        new("zh-CN", "Chinese", "中文")
+        new("hi", "Hindi / Marathi / Nepali", "à¤¹à¤¿à¤¨à¥à¤¦à¥€"),
+        new("pa", "Punjabi (Gurmukhi)", "à¨ªà©°à¨œà¨¾à¨¬à©€"),
+        new("bn", "Bengali / Assamese", "à¦¬à¦¾à¦‚à¦²à¦¾"),
+        new("gu", "Gujarati", "àª—à«àªœàª°àª¾àª¤à«€"),
+        new("ta", "Tamil", "à®¤à®®à®¿à®´à¯"),
+        new("te", "Telugu", "à°¤à±†à°²à±à°—à±"),
+        new("kn", "Kannada", "à²•à²¨à³à²¨à²¡"),
+        new("ml", "Malayalam", "à´®à´²à´¯à´¾à´³à´‚"),
+        new("auto:arabic", "Urdu / Arabic / Persian", "Ø§Ø±Ø¯Ùˆ"),
+        new("auto:cyrillic", "Russian / Ukrainian", "Ð ÑƒÑÑÐºÐ¸Ð¹"),
+        new("ko", "Korean", "í•œêµ­ì–´"),
+        new("ja", "Japanese", "æ—¥æœ¬èªž"),
+        new("zh-CN", "Chinese", "ä¸­æ–‡")
     ];
 
     public List<DisplayLayout> DisplayLayouts { get; set; } = [];
@@ -69,7 +69,7 @@ public sealed class Settings
     /// <summary>Show the smaller second line on the bar (off = single-line compact bar).</summary>
     public bool ShowSecondLineOnBar { get; set; } = true;
     /// <summary>Thin line under the lyric that fills as the line is sung.</summary>
-    public bool ShowLineProgress { get; set; } = true;
+    public bool LineProgressStrip { get; set; }
     /// <summary>Scroll over the bar to jump lines; middle-click to play/pause.</summary>
     public bool BarGestures { get; set; } = true;
 

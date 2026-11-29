@@ -8,7 +8,7 @@ using TaskbarLyrics.Core.Models;
 namespace LyricsOnBar;
 
 /// <summary>
-/// The player card: one row of controls (transport, sync, copy, settings), progress, track info and nearby lines.
+/// The player card: one row of controls (transport, sync, settings), progress, track info and nearby lines.
 /// Hosted by the hover panel and, scaled down, by the settings preview.
 /// </summary>
 public partial class PlayerCard : UserControl
@@ -42,7 +42,6 @@ public partial class PlayerCard : UserControl
         EarlierButton.Click += (_, _) => Command?.Invoke("earlier");
         LaterButton.Click += (_, _) => Command?.Invoke("later");
         OffsetText.MouseLeftButtonUp += (_, _) => Command?.Invoke("resetoffset");
-        CopyButton.Click += (_, _) => Command?.Invoke("copy");
         SettingsButton.Click += (_, _) => Command?.Invoke("settings");
         ApplyTheme();
         ApplyLayout(SettingsStore.Current);
@@ -81,7 +80,7 @@ public partial class PlayerCard : UserControl
         ControlsBlock.Children.Insert(top ? 1 : 0, ProgressRow);
         ProgressRow.Margin = top ? new Thickness(0, 8, 0, 0) : new Thickness(0, 2, 0, 8);
         SyncGroup.Visibility = s.ShowSyncControls ? Visibility.Visible : Visibility.Collapsed;
-        Card.Width = s.ShowSyncControls ? 344 : 300;
+        Card.Width = s.ShowSyncControls ? 324 : 284;
     }
 
     private int _lastIndex = -1;
@@ -102,11 +101,10 @@ public partial class PlayerCard : UserControl
             Cover.ImageSource = playing.Cover ?? FallbackCover.Value;
         }
 
-        var glyph = playing.IsPlaying ? "" : "";
+        var glyph = playing.IsPlaying ? "\uE769" : "\uE768"; // Segoe Fluent: pause / play
         if (!Equals(PlayButton.Content, glyph)) PlayButton.Content = glyph;
         var offset = offsetMs == 0 ? "0.00 s" : $"{offsetMs / 1000.0:+0.00;-0.00} s";
         if (OffsetText.Text != offset) OffsetText.Text = offset;
-        CopyButton.IsEnabled = document is { Lines.Count: > 0 };
 
         var position = playing.CurrentPosition;
         var second = (int)position.TotalSeconds;

@@ -58,6 +58,16 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Length == 3 && e.Args[0] == "--listen-test")
+        {
+            // Developer aid: `LyricsOnBar.exe --listen-test <seconds> <log>` downloads the speech model if needed,
+            // listens to whatever is playing, writes what it hears, and exits. No windows.
+            base.OnStartup(e);
+            await ListenTest.RunAsync(int.Parse(e.Args[1], System.Globalization.CultureInfo.InvariantCulture), e.Args[2]);
+            Shutdown();
+            return;
+        }
+
         _instanceMutex = new Mutex(true, InstanceName, out var isFirst);
         if (!isFirst)
         {
@@ -628,34 +638,10 @@ public partial class App : Application
             case "earlier" when track is not null: await _engine.NudgeOffsetAsync(track, +250); break;
             case "later" when track is not null: await _engine.NudgeOffsetAsync(track, -250); break;
             case "resetoffset" when track is not null: await _engine.ResetOffsetAsync(track); break;
-            case "copy": CopyLyrics(); break;
             case "settings": _hover?.Hide(); OpenSettings(); break;
         }
 
         EnsureTicking();
-    }
-
-    private void CopyLyrics()
-    {
-        if (_engine?.Document is not { Lines.Count: > 0 } doc || _media?.Current is not { } playing) return;
-        var sb = new StringBuilder();
-        sb.AppendLine($"{playing.Track.Title} — {playing.Track.Artist}").AppendLine();
-        foreach (var line in doc.Lines)
-        {
-            if (string.IsNullOrWhiteSpace(line.Text)) continue;
-            sb.AppendLine(line.Text.Trim());
-            if (!string.IsNullOrWhiteSpace(line.Translation)) sb.AppendLine($"   {line.Translation.Trim()}");
-        }
-
-        try
-        {
-            Clipboard.SetText(sb.ToString());
-            _tray?.ShowBalloonTip(2500, "Lyrics copied", $"{playing.Track.Title} is on your clipboard.", Forms.ToolTipIcon.None);
-        }
-        catch
-        {
-            // Clipboard busy (another app holds it); ignore.
-        }
     }
 
     /// <summary>

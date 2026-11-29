@@ -104,7 +104,7 @@ public partial class SettingsWindow : Window
             AnimateBox.IsChecked = s.AnimateLines;
             DimBox.IsChecked = s.DimWhenPaused;
             SecondOnBarBox.IsChecked = s.ShowSecondLineOnBar;
-            ProgressBox.IsChecked = s.ShowLineProgress;
+            ProgressBox.IsChecked = s.LineProgressStrip;
             GesturesBox.IsChecked = s.BarGestures;
             TopRadio.IsChecked = s.PanelControls == PanelControls.Top;
             BottomRadio.IsChecked = s.PanelControls == PanelControls.Bottom;
@@ -296,7 +296,7 @@ public partial class SettingsWindow : Window
         AnimateBox.Click += (_, _) => Set(s => s.AnimateLines = AnimateBox.IsChecked == true);
         DimBox.Click += (_, _) => Set(s => s.DimWhenPaused = DimBox.IsChecked == true);
         SecondOnBarBox.Click += (_, _) => Set(s => s.ShowSecondLineOnBar = SecondOnBarBox.IsChecked == true);
-        ProgressBox.Click += (_, _) => Set(s => s.ShowLineProgress = ProgressBox.IsChecked == true);
+        ProgressBox.Click += (_, _) => Set(s => s.LineProgressStrip = ProgressBox.IsChecked == true);
         GesturesBox.Click += (_, _) => Set(s => s.BarGestures = GesturesBox.IsChecked == true);
         TopRadio.Checked += (_, _) => Set(s => s.PanelControls = PanelControls.Top);
         BottomRadio.Checked += (_, _) => Set(s => s.PanelControls = PanelControls.Bottom);

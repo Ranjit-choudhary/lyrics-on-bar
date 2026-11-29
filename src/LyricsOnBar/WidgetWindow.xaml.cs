@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -170,14 +170,14 @@ public partial class WidgetWindow : Window
         MainText.Foreground = fg;
         SubText.Foreground = fg;
         LineProgress.Fill = PlayerCard.Accent(WidgetWindow.IsTaskbarLight());
-        _showProgress = s.ShowLineProgress;
+        _showProgress = s.LineProgressStrip;
         LineProgress.Visibility = _showProgress ? Visibility.Visible : Visibility.Collapsed;
         UpdateSubVisibility();
         ResetWidth();
         Reposition();
     }
 
-    /// <summary>How far through the current line playback is (0â€¦1); negative hides the strip.</summary>
+    /// <summary>How far through the current line playback is (0…1); negative hides the strip.</summary>
     public void SetProgress(double progress)
     {
         if (!_showProgress) return;

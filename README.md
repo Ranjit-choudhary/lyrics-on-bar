@@ -52,7 +52,7 @@ one website doesn't have the song. Lyrics on Bar:
 |---|---|
 | Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
 | Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | One row of controls (previous, play/pause, next, sync, copy, settings), progress, cover, nearby lines (**click a line to jump there**). Controls on top or bottom; sync buttons can be hidden. |
+| Hover panel | One row of controls (previous, play/pause, next, sync, settings), progress, cover, nearby lines (**click a line to jump there**). Controls on top or bottom; sync buttons can be hidden. |
 | Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
 | Right-click | Open, sync nudge, second line, English letters on/off, search again, hide, exit |
 | Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |
