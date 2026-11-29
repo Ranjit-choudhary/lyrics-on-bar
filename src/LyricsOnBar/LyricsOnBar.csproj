@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\LyricsOnBar.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>Lyrics on Bar</Product>
-    <Version>1.5.0</Version>
+    <Version>1.6.0</Version>
     <Description>Synced, readable lyrics in your Windows taskbar.</Description>
     <InvariantGlobalization>false</InvariantGlobalization>
     <TieredPGO>false</TieredPGO>

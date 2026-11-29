@@ -75,6 +75,8 @@ public sealed class Settings
 
     public PanelControls PanelControls { get; set; } = PanelControls.Top;
     public bool ShowSyncControls { get; set; } = true;
+    /// <summary>Accent colour: violet, rose, amber, emerald, sky or album (see PlayerCard.AccentChoices).</summary>
+    public string Accent { get; set; } = "violet";
     /// <summary>The hover panel is pinned as a floating player; its top-left corner in screen pixels.</summary>
     public bool FloatingPlayer { get; set; }
     public int? FloatingX { get; set; }
@@ -99,6 +101,8 @@ public sealed class Settings
     public bool CreatedDesktopShortcut { get; set; }
     /// <summary>The user's own Spotify developer Client ID, for the Like button (sign-in tokens are stored separately, encrypted).</summary>
     public string SpotifyClientId { get; set; } = string.Empty;
+    /// <summary>Additional feature: the heart (Spotify Liked Songs) in the hover panel. Off = no heart at all.</summary>
+    public bool LikeButton { get; set; }
 
     /// <summary>Legacy v1.0 flag: false meant "keep Hindi in Devanagari".</summary>
     public bool? RomanizeHindi { get; set; }

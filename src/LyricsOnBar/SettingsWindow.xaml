@@ -71,9 +71,21 @@
             </Border>
 
             <!-- Text -->
-            <TextBlock Style="{StaticResource SectionTitle}" Text="Text" />
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Look" />
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Colour" />
+                            <TextBlock x:Name="AccentHint" Style="{StaticResource RowHint}" />
+                        </StackPanel>
+                        <StackPanel x:Name="AccentPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" />
+                    </Grid>
+                    <Separator Margin="0,12" Opacity="0.4" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -156,17 +168,21 @@
                 </StackPanel>
             </Border>
 
-            <!-- Spotify account (Like button) -->
-            <TextBlock Style="{StaticResource SectionTitle}" Text="Spotify account" />
+            <!-- Additional features (all off until turned on) -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Additional features" />
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
+                    <CheckBox x:Name="LikeBox" Content="Like button for Spotify" />
+                    <TextBlock Style="{StaticResource RowHint}" Margin="28,2,0,0" TextWrapping="Wrap"
+                               Text="Adds a heart to the panel that saves the song to your Spotify Liked Songs. Needs a one-time sign-in to your Spotify account. Off: no heart is shown." />
+                    <StackPanel x:Name="LikeOptions" Margin="28,12,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource RowLabel}" Text="Like button" />
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Spotify account" />
                             <TextBlock x:Name="SpotifyStatus" Style="{StaticResource RowHint}" />
                         </StackPanel>
                         <Button x:Name="SpotifyButton" Grid.Column="1" Content="Connect Spotify" Padding="14,6" VerticalAlignment="Center" />
@@ -186,6 +202,7 @@
                         </TextBlock>
                         <TextBox x:Name="SpotifyClientIdBox" Margin="0,8,0,0" Width="320" HorizontalAlignment="Left"
                                  ToolTip="Client ID from your Spotify developer app" />
+                    </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

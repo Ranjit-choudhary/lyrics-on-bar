@@ -65,6 +65,7 @@ public partial class SettingsWindow : Window
             ShowScriptsSummary();
         };
 
+        BuildAccentSwatches();
         _topPreview = PreviewSamples.Card(PanelControls.Top, SettingsStore.Current);
         _bottomPreview = PreviewSamples.Card(PanelControls.Bottom, SettingsStore.Current);
         TopPreviewHost.Child = _topPreview;
@@ -139,6 +140,11 @@ public partial class SettingsWindow : Window
             RomanizeBox.IsChecked = s.Romanize;
             foreach (var (code, box) in _scriptBoxes) box.IsChecked = s.ReadableScripts.Contains(code);
             ScriptsBox.IsEnabled = s.Romanize;
+            LikeBox.IsChecked = s.LikeButton;
+            ShowAccent(s);
+            _topPreview.ApplyTheme();
+            _bottomPreview.ApplyTheme();
+            LikeOptions.Visibility = s.LikeButton ? Visibility.Visible : Visibility.Collapsed;
             ShowScriptsSummary();
 
             SecondLineBox.SelectedIndex = Array.FindIndex(SecondLineOptions, o => o.Value == s.SecondLine);
@@ -413,6 +419,43 @@ public partial class SettingsWindow : Window
         }
     }
 
+    // ---------- Accent colour ----------
+    private readonly Dictionary<string, Border> _swatches = new();
+
+    /// <summary>One round swatch per colour; the chosen one gets a ring.</summary>
+    private void BuildAccentSwatches()
+    {
+        var dark = !PlayerCard.IsAppsLight();
+        foreach (var (code, name, darkColor, lightColor) in PlayerCard.AccentChoices)
+        {
+            var fill = code == "album"
+                ? (Brush)new LinearGradientBrush(
+                    [new GradientStop(Color.FromRgb(0xF4, 0x72, 0xB6), 0), new GradientStop(Color.FromRgb(0xFB, 0xBF, 0x24), 0.5), new GradientStop(Color.FromRgb(0x38, 0xBD, 0xF8), 1)],
+                    new Point(0, 0), new Point(1, 1))
+                : new SolidColorBrush(dark ? darkColor : lightColor);
+            var dot = new System.Windows.Shapes.Ellipse { Width = 22, Height = 22, Fill = fill };
+            var ring = new Border
+            {
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2),
+                Margin = new Thickness(4, 0, 0, 0), Child = dot, Cursor = System.Windows.Input.Cursors.Hand,
+                Background = Brushes.Transparent, ToolTip = name
+            };
+            System.Windows.Automation.AutomationProperties.SetName(ring, name);
+            var picked = code;
+            ring.MouseLeftButtonUp += (_, _) => Set(s => s.Accent = picked);
+            _swatches[code] = ring;
+            AccentPanel.Children.Add(ring);
+        }
+    }
+
+    private void ShowAccent(Settings s)
+    {
+        var ringBrush = TryFindResource("TextFillColorPrimaryBrush") as Brush ?? Brushes.White;
+        foreach (var (code, ring) in _swatches) ring.BorderBrush = code == s.Accent ? ringBrush : Brushes.Transparent;
+        var name = PlayerCard.AccentChoices.FirstOrDefault(c => c.Code == s.Accent).Name ?? "Violet";
+        AccentHint.Text = s.Accent == "album" ? "Changes with every song, taken from its cover." : $"{name}: play button, progress and the current line.";
+    }
+
     private void ShowScriptsSummary()
     {
         var picked = Settings.Scripts.Where(x => _scriptBoxes[x.Code].IsChecked == true).Select(x => x.Name.Split(' ')[0]).ToList();
@@ -434,6 +477,7 @@ public partial class SettingsWindow : Window
         SpotifyDashboardLink.Click += (_, _) => OpenUrl("https://developer.spotify.com/dashboard");
         CopyRedirectLink.Click += (_, _) => { try { Clipboard.SetText(SpotifyAccount.RedirectUri); } catch { } };
         SpotifyClientIdBox.LostFocus += (_, _) => SaveClientId();
+        LikeBox.Click += (_, _) => Set(s => s.LikeButton = LikeBox.IsChecked == true);
         SpotifyButton.Click += async (_, _) =>
         {
             if (SpotifyAccount.IsConnected)

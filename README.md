@@ -14,16 +14,16 @@
 
 ## In use
 
-Hover the bar and a mini music player opens next to the taskbar: the song and cover, a seek bar, big play/pause with shuffle, previous, next and repeat, a heart to like the song on Spotify (after connecting your account in Settings), and the lyrics around the current line.
+Hover the bar and a mini music player opens next to the taskbar: a big album cover with the song's name on it, a seek bar, and the lyrics around the current line. Point at the cover and the controls fade in over it: shuffle, previous, a big play/pause, next and repeat.
 Click any line to jump the song there.
 
 <p align="center">
   <img src="docs/in-use.png" alt="Hover panel open under a top taskbar">
 </p>
 
-Prefer the controls at the bottom? Pick the layout in Settings, which shows a live preview of each:
+Taskbar at the bottom? Put the player at the bottom so the controls are nearest the bar. Settings shows a live preview of each:
 
-| Controls on top (default) | Controls at the bottom |
+| Player on top (pointer on the cover) | Player at the bottom (pointer elsewhere) |
 |:---:|:---:|
 | <img src="docs/hover-panel.png" width="330" alt="Controls on top"> | <img src="docs/hover-panel-bottom.png" width="330" alt="Controls at the bottom"> |
 
@@ -61,13 +61,14 @@ one website doesn't have the song. Lyrics on Bar:
 |---|---|
 | Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
 | Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | A mini player over a blurred copy of the album cover: a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. **Pin it** to keep it open as a floating player. |
+| Hover panel | A mini player with a **big cover**; title on a gradient, controls appear when you point at it. Over a blurred copy of the cover: a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. **Pin it** to keep it open as a floating player. |
 | Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
 | Right-click | **Shuffle, previous, play/pause, next, repeat**, then open, sync nudge, second line, English letters on/off, search again, hide, exit |
+| Additional features | Off until you turn them on in Settings. **Like button for Spotify**: a heart in the panel that saves the song to your Liked Songs (one-time sign-in with your own Spotify developer app). |
 | Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |
 | Offline romanization | Hindi, Marathi, Punjabi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Korean, Russian and Japanese kana work without internet |
 | Hotkey | **Ctrl + Alt + L** hides or shows the lyrics |
-| Polish | Dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check, appears in under a second |
+| Polish | **Six colours** to pick from (violet, rose, amber, emerald, sky, or taken from each song's cover), dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check, appears in under a second |
 
 <p align="center">
   <img src="docs/settings.png" width="420" alt="Settings">

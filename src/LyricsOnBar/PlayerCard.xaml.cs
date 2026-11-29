@@ -72,6 +72,8 @@ public partial class PlayerCard : UserControl
         // Round the blurred backdrop to the card's corners.
         BackdropHost.SizeChanged += (_, e) =>
             BackdropHost.Clip = new RectangleGeometry(new Rect(e.NewSize), Card.CornerRadius.TopLeft - 1, Card.CornerRadius.TopLeft - 1);
+        Hero.MouseEnter += (_, _) => SetHeroHot(true);
+        Hero.MouseLeave += (_, _) => SetHeroHot(false);
         WireSeekBar();
         ApplyTheme();
         ApplyLayout(SettingsStore.Current);
@@ -91,13 +93,13 @@ public partial class PlayerCard : UserControl
         Resources["HoverFill"] = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF));
         Resources["PressFill"] = new SolidColorBrush(_light ? Color.FromArgb(0x24, 0, 0, 0) : Color.FromArgb(0x32, 0xFF, 0xFF, 0xFF));
         Resources["SubtleFill"] = new SolidColorBrush(_light ? Color.FromArgb(0x0C, 0, 0, 0) : Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
-        _accent = Accent(_light);
+        _accent = SettingsStore.Current.Accent == "album" && _tintColor is { } album ? AlbumAccent(album, _light) : Accent(_light);
         Resources["AccentFill"] = _accent;
         ProgressBack.Background = new SolidColorBrush(_light ? Color.FromArgb(0x20, 0, 0, 0) : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF));
         ProgressFill.Background = _accent;
         var hairline = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
         LinesDivider.Background = hairline;
-        CoverFrame.BorderBrush = hairline;
+        HeroBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
         SeekTipBox.Background = new SolidColorBrush(_light ? Color.FromRgb(0xFF, 0xFF, 0xFF) : Color.FromRgb(0x2C, 0x2C, 0x33));
         SeekTipBox.BorderBrush = Card.BorderBrush;
         SeekTipText.Foreground = Foreground;
@@ -109,16 +111,50 @@ public partial class PlayerCard : UserControl
         if (_shownDocument is not null) RenderLines(_shownDocument, _lastIndex, false);
     }
 
-    /// <summary>Controls on top or at the bottom, sync buttons shown or hidden.</summary>
+    /// <summary>
+    /// Player on top (cover, seek bar, then lyrics) or at the bottom (lyrics, then cover and seek bar), so the
+    /// controls are always nearest the taskbar. Sync buttons shown or hidden.
+    /// </summary>
     public void ApplyLayout(Settings s)
     {
-        // The song is always on top. "Top" puts the player right under it, "bottom" puts it after the lyrics.
         var top = s.PanelControls == PanelControls.Top;
-        Layout.Children.Remove(ControlsBlock);
-        Layout.Children.Insert(top ? 1 : Layout.Children.Count, ControlsBlock);
-        ControlsBlock.Margin = top ? new Thickness(0, 14, 0, 0) : new Thickness(0, 12, 0, 0);
-        LinesDivider.Margin = top ? new Thickness(0, 14, 0, 8) : new Thickness(0, 12, 0, 8);
+        Layout.Children.Clear();
+        UIElement[] order = top
+            ? [Hero, ControlsBlock, LinesDivider, LinesPanel]
+            : [LinesPanel, LinesDivider, Hero, ControlsBlock];
+        foreach (var child in order) Layout.Children.Add(child);
+        LinesDivider.Margin = top ? new Thickness(4, 12, 4, 8) : new Thickness(4, 10, 4, 12);
+        LinesPanel.Margin = top ? new Thickness(6, 0, 6, 0) : new Thickness(6, 4, 6, 0);
         SyncGroup.Visibility = s.ShowSyncControls ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------- Cover hover: controls fade in over the artwork ----------
+    private bool _heroHot;
+    private bool _forceHot;
+
+    /// <summary>Keeps the controls shown regardless of the pointer (snapshots, keyboard users).</summary>
+    public void ShowControls(bool always)
+    {
+        _forceHot = always;
+        SetHeroHot(_heroHot, animate: false);
+    }
+
+    private void SetHeroHot(bool hot, bool animate = true)
+    {
+        _heroHot = hot;
+        var on = hot || _forceHot;
+        var duration = new Duration(TimeSpan.FromMilliseconds(animate ? 160 : 0));
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        void Fade(UIElement e, double to) =>
+            e.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(to, duration) { EasingFunction = ease });
+        Fade(HoverShade, on ? 1 : 0);
+        Fade(CornerButtons, on ? 1 : 0);
+        Fade(TransportRow, on ? 1 : 0);
+        // The transport row slides the title up as it opens.
+        TransportRow.BeginAnimation(HeightProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(on ? 60 : 0, duration) { EasingFunction = ease });
+        CornerButtons.IsHitTestVisible = on;
+        TransportRow.IsHitTestVisible = on;
     }
 
     // ---------- Floating ----------
@@ -214,6 +250,7 @@ public partial class PlayerCard : UserControl
     {
         _tintColor = DominantColor(cover);
         PaintTint();
+        if (SettingsStore.Current.Accent == "album") ApplyTheme(); // accent follows the cover
     }
 
     private void PaintTint()
@@ -498,29 +535,56 @@ public partial class PlayerCard : UserControl
     private static string Format(TimeSpan time) =>
         time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
 
-    /// <summary>The system accent, or the app's violet → pink when the accent is too dark or grey to read.</summary>
+    /// <summary>The colour choices in Settings (code, name, colour on dark, colour on light).</summary>
+    public static readonly (string Code, string Name, Color Dark, Color Light)[] AccentChoices =
+    [
+        ("violet", "Violet", Color.FromRgb(0x9D, 0x7B, 0xFA), Color.FromRgb(0x7C, 0x3A, 0xED)),
+        ("rose", "Rose", Color.FromRgb(0xFB, 0x71, 0x85), Color.FromRgb(0xE1, 0x1D, 0x48)),
+        ("amber", "Amber", Color.FromRgb(0xFB, 0xBF, 0x24), Color.FromRgb(0xD9, 0x77, 0x06)),
+        ("emerald", "Emerald", Color.FromRgb(0x34, 0xD3, 0x99), Color.FromRgb(0x05, 0x96, 0x69)),
+        ("sky", "Sky", Color.FromRgb(0x38, 0xBD, 0xF8), Color.FromRgb(0x02, 0x84, 0xC7)),
+        ("album", "From the album cover", Color.FromRgb(0x9D, 0x7B, 0xFA), Color.FromRgb(0x7C, 0x3A, 0xED))
+    ];
+
+    /// <summary>The accent picked in Settings. "From the album cover" falls back to violet where there's no cover.</summary>
     public static Brush Accent(bool light)
     {
-        var accent = SystemParameters.WindowGlassColor;
-        var lum = (0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B) / 255;
-        var saturation = Math.Max(accent.R, Math.Max(accent.G, accent.B)) - Math.Min(accent.R, Math.Min(accent.G, accent.B));
-        Brush brush;
-        if (lum < 0.25 || saturation < 40)
-        {
-            brush = new LinearGradientBrush(Color.FromRgb(0x8B, 0x5C, 0xF6), Color.FromRgb(0xF4, 0x3F, 0x8C), 0);
-        }
-        else
-        {
-            if (!light && lum < 0.45)
-            {
-                accent = Color.FromRgb((byte)Math.Min(255, accent.R + 70), (byte)Math.Min(255, accent.G + 70), (byte)Math.Min(255, accent.B + 70));
-            }
-
-            brush = new SolidColorBrush(accent);
-        }
-
+        var code = SettingsStore.Current.Accent;
+        var choice = AccentChoices.FirstOrDefault(c => c.Code == code);
+        if (choice.Code is null) choice = AccentChoices[0];
+        var brush = new SolidColorBrush(light ? choice.Light : choice.Dark);
         brush.Freeze();
         return brush;
+    }
+
+    /// <summary>A readable accent made from the cover's colour: saturated, and bright enough on dark (dark enough on light).</summary>
+    private static Brush AlbumAccent(Color c, bool light)
+    {
+        var d = System.Drawing.Color.FromArgb(c.R, c.G, c.B);
+        var hue = d.GetHue();
+        var sat = Math.Max(0.55, d.GetSaturation());
+        var lum = light ? 0.42 : 0.66;
+        var color = FromHsl(hue, sat, lum);
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Color FromHsl(double h, double s, double l)
+    {
+        var c = (1 - Math.Abs(2 * l - 1)) * s;
+        var x = c * (1 - Math.Abs(h / 60 % 2 - 1));
+        var m = l - c / 2;
+        var (r, g, b) = h switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x)
+        };
+        return Color.FromRgb((byte)((r + m) * 255), (byte)((g + m) * 255), (byte)((b + m) * 255));
     }
 
     public static bool IsAppsLight()

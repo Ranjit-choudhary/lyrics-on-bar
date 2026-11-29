@@ -77,6 +77,9 @@ public partial class HoverPanel : Window
 
     public void ApplyTheme() => Card.ApplyTheme();
 
+    /// <summary>Keep the controls over the cover shown (snapshots).</summary>
+    public void ShowControls(bool always) => Card.ShowControls(always);
+
     public void ApplyLayout(Settings s) => Card.ApplyLayout(s);
 
     /// <summary>Opens the panel next to <paramref name="anchor"/>'s bar (above a bottom taskbar, below a top one).</summary>

@@ -179,7 +179,7 @@ public partial class WidgetWindow : Window
         SubText.FontSize = Math.Max(9, s.FontSize - 2.5);
         MainText.FontWeight = s.BoldLyrics ? FontWeights.SemiBold : FontWeights.Normal;
         CoverHost.Visibility = s.ShowAlbumArt ? Visibility.Visible : Visibility.Collapsed;
-        CoverHost.Width = CoverHost.Height = s.ShowSecondLineOnBar ? 30 : 24;
+        CoverHost.Width = CoverHost.Height = s.ShowSecondLineOnBar ? 33 : 26;
         var fg = ForegroundForTaskbar();
         MainText.Foreground = fg;
         SubText.Foreground = fg;

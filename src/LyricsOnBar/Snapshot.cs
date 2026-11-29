@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -28,8 +28,9 @@ internal static class Snapshot
             copy.ShowSyncControls = sync;
             var hover = new HoverPanel { Left = -20000, Top = -20000 };
             hover.ApplyLayout(copy);
+            hover.ShowControls(name != "hover-bottom"); // one picture shows the cover without the pointer on it
             hover.Show();
-            hover.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false, PreviewSamples.Modes, LikeState.Liked);
+            hover.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false, PreviewSamples.Modes);
             Save(hover, Path.Combine(folder, name + ".png"));
             if (name == "hover-top") Save(hover, Path.Combine(folder, "hover-top-clear.png"), Colors.Transparent, includeMargin: true);
             hover.Close();
@@ -39,8 +40,9 @@ internal static class Snapshot
         var floating = new HoverPanel { Left = -20000, Top = -20000 };
         floating.MakeFloating();
         floating.ApplyLayout(s);
+        floating.ShowControls(true);
         floating.Show();
-        floating.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false, PreviewSamples.Modes, LikeState.NotLiked);
+        floating.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false, PreviewSamples.Modes);
         Save(floating, Path.Combine(folder, "floating-clear.png"), Colors.Transparent, includeMargin: true);
         floating.Close();
 

@@ -773,6 +773,7 @@ public partial class App : Application
     /// </summary>
     private LikeState LikeFor(NowPlaying? playing)
     {
+        if (!SettingsStore.Current.LikeButton) return LikeState.Hidden; // additional feature, off unless turned on
         if (playing is null || !playing.AppName.Contains("Spotify", StringComparison.OrdinalIgnoreCase)) return LikeState.Hidden;
         if (!SpotifyAccount.IsConnected) return LikeState.NeedsAccount;
         var key = playing.Track.Id;
