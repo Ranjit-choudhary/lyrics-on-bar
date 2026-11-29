@@ -69,6 +69,9 @@ public partial class PlayerCard : UserControl
         var hairline = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
         LinesDivider.Background = hairline;
         CoverFrame.BorderBrush = hairline;
+        SeekTipBox.Background = new SolidColorBrush(_light ? Color.FromRgb(0xFF, 0xFF, 0xFF) : Color.FromRgb(0x2C, 0x2C, 0x33));
+        SeekTipBox.BorderBrush = Card.BorderBrush;
+        SeekTipText.Foreground = Foreground;
         _shownIndex = int.MinValue;
         if (_shownDocument is not null) RenderLines(_shownDocument, _lastIndex, false);
     }
@@ -98,7 +101,7 @@ public partial class PlayerCard : UserControl
     private void WireSeekBar()
     {
         SeekArea.MouseEnter += (_, _) => SetSeekHot(true);
-        SeekArea.MouseLeave += (_, _) => { if (!_dragging) SetSeekHot(false); };
+        SeekArea.MouseLeave += (_, _) => { if (!_dragging) { SetSeekHot(false); SeekTip.IsOpen = false; } };
         SeekArea.MouseLeftButtonDown += (_, e) =>
         {
             if (_duration <= TimeSpan.Zero) return;
@@ -110,7 +113,7 @@ public partial class PlayerCard : UserControl
         SeekArea.MouseMove += (_, e) =>
         {
             if (_dragging) Preview(FractionAt(e));
-            else if (_duration > TimeSpan.Zero) SeekArea.ToolTip = Format(_duration * FractionAt(e));
+            if (_duration > TimeSpan.Zero) ShowTip(FractionAt(e));
         };
         SeekArea.MouseLeftButtonUp += (_, e) =>
         {
@@ -121,6 +124,17 @@ public partial class PlayerCard : UserControl
         // Capture lost mid-drag (panel closed, window switch): still seek to where it was dragged.
         SeekArea.LostMouseCapture += (_, _) => { if (_dragging) Commit(_fraction); };
         SeekArea.SizeChanged += (_, _) => PlaceKnob();
+        // The label is its own little window: close it with the panel.
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); } };
+    }
+
+    /// <summary>Shows the time for <paramref name="fraction"/> in a small label centred over that point of the bar.</summary>
+    private void ShowTip(double fraction)
+    {
+        SeekTipText.Text = Format(_duration * fraction);
+        SeekTipBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        SeekTip.HorizontalOffset = fraction * SeekArea.ActualWidth - SeekTipBox.DesiredSize.Width / 2;
+        if (!SeekTip.IsOpen) SeekTip.IsOpen = true;
     }
 
     private double FractionAt(MouseEventArgs e) =>
@@ -138,7 +152,7 @@ public partial class PlayerCard : UserControl
         Preview(fraction);
         _shownSecond = -1;
         _holdSeekUntil = DateTime.UtcNow.AddMilliseconds(900);
-        if (!SeekArea.IsMouseOver) SetSeekHot(false);
+        if (!SeekArea.IsMouseOver) { SetSeekHot(false); SeekTip.IsOpen = false; }
         Command?.Invoke($"seekto:{(long)(_duration * fraction).TotalMilliseconds}");
     }
 

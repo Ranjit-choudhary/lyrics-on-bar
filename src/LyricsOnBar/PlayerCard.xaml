@@ -135,8 +135,7 @@
                     <TextBlock x:Name="ElapsedText" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
                                Typography.NumeralAlignment="Tabular" Text="0:00" />
                     <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
-                    <Grid x:Name="SeekArea" Grid.Column="1" Height="18" Margin="8,0" Background="Transparent" Cursor="Hand"
-                          ToolTipService.InitialShowDelay="0" ToolTipService.Placement="Top">
+                    <Grid x:Name="SeekArea" Grid.Column="1" Height="18" Margin="8,0" Background="Transparent" Cursor="Hand">
                         <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="0*" />
@@ -152,6 +151,13 @@
                                 </Ellipse.Effect>
                             </Ellipse>
                         </Canvas>
+                        <!-- Time under the pointer, centred above it. -->
+                        <Popup x:Name="SeekTip" PlacementTarget="{Binding ElementName=SeekArea}" Placement="Top"
+                               AllowsTransparency="True" IsHitTestVisible="False" Focusable="False">
+                            <Border x:Name="SeekTipBox" CornerRadius="5" Padding="6,2" Margin="0,0,0,4" BorderThickness="1">
+                                <TextBlock x:Name="SeekTipText" FontSize="11" Typography.NumeralAlignment="Tabular" Text="0:00" />
+                            </Border>
+                        </Popup>
                     </Grid>
                     <TextBlock x:Name="DurationText" Grid.Column="2" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
                                Typography.NumeralAlignment="Tabular" TextAlignment="Right" Text="0:00" />
