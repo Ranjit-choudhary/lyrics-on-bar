@@ -35,6 +35,15 @@ internal static class Snapshot
             hover.Close();
         }
 
+        // The pinned, floating player (same card, with the close-pin and drag cursor).
+        var floating = new HoverPanel { Left = -20000, Top = -20000 };
+        floating.MakeFloating();
+        floating.ApplyLayout(s);
+        floating.Show();
+        floating.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false, PreviewSamples.Modes, LikeState.NotLiked);
+        Save(floating, Path.Combine(folder, "floating-clear.png"), Colors.Transparent, includeMargin: true);
+        floating.Close();
+
         foreach (var (name, main, sub) in new[]
                  {
                      ("widget-short", "kyunki tum hi ho", "tere bina kya wajood mera"),
@@ -95,6 +104,8 @@ internal static class Snapshot
     {
         window.UpdateLayout();
         var element = (FrameworkElement)window.Content;
+        // Scrolling windows: render the whole page, not just the part that fits on screen.
+        if (element is System.Windows.Controls.ScrollViewer { Content: FrameworkElement page }) element = page;
         var width = (int)Math.Ceiling(element.ActualWidth);
         var height = (int)Math.Ceiling(element.ActualHeight);
         if (includeMargin)

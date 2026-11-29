@@ -44,7 +44,7 @@
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource RowLabel}" Text="Where the controls go" />
-                    <TextBlock Style="{StaticResource RowHint}" Text="Pick a layout. The previews show exactly how the panel will look." />
+                    <TextBlock Style="{StaticResource RowHint}" TextWrapping="Wrap" Text="Pick a layout. Tip: the pin button in the panel keeps it open as a floating player you can drag anywhere." />
                     <Grid Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -117,9 +117,19 @@
                     <CheckBox x:Name="RomanizeBox" Content="Write lyrics in English letters" />
                     <TextBlock Style="{StaticResource RowHint}" Margin="28,2,0,0"
                                Text="Lyrics in other scripts are written phonetically (तुम ही हो → tum hi ho, 사랑해 → saranghae). This is not a translation." />
-                    <TextBlock Style="{StaticResource RowLabel}" Text="Languages I can read" Margin="0,14,0,0" />
-                    <TextBlock Style="{StaticResource RowHint}" Text="Ticked scripts are shown as they are, without converting to English letters." />
-                    <WrapPanel x:Name="ScriptsPanel" Margin="0,8,0,0" />
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Languages I can read" />
+                            <TextBlock Style="{StaticResource RowHint}" TextWrapping="Wrap"
+                                       Text="These stay in their own script. Everything else is written in English letters." />
+                        </StackPanel>
+                        <ComboBox x:Name="ScriptsBox" Grid.Column="1" Width="240" VerticalAlignment="Center"
+                                  IsEditable="True" IsReadOnly="True" StaysOpenOnEdit="True" Focusable="False" />
+                    </Grid>
                     <Separator Margin="0,12" Opacity="0.4" />
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -135,7 +145,7 @@
                     <Separator Margin="0,12" Opacity="0.4" />
                     <TextBlock Style="{StaticResource RowLabel}" Text="When no lyrics are found" />
                     <TextBlock Style="{StaticResource RowHint}"
-                               Text="Normal order: LRCLIB → QQ Music → NetEase → Kugou; a source that keeps timing out on your network is skipped for a few minutes. Then, in this order:" />
+                               Text="Lyrics come from LRCLIB, QQ Music, NetEase and Kugou. If none of them has the song:" />
                     <CheckBox x:Name="TitleMatchBox" Content="1. Look the song up by title alone (finds covers and re-uploads)" Margin="0,8,0,0" />
                     <CheckBox x:Name="RecognizeBox" Content="2. Last resort: listen to the song and write down the words on this PC" Margin="0,8,0,0" />
                     <TextBlock x:Name="RecognizeHint" Style="{StaticResource RowHint}" Margin="28,2,0,0" />

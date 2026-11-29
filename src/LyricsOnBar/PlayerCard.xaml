@@ -148,6 +148,21 @@
     <Border x:Name="Card" CornerRadius="16" BorderThickness="1" Width="340">
       <Grid>
         <!-- Soft wash of the album's colour from the top; changes with each song. -->
+        <!-- The album cover, heavily blurred, behind everything (cached: drawn once per song). -->
+        <Grid x:Name="BackdropHost" IsHitTestVisible="False" ClipToBounds="True">
+            <Rectangle x:Name="Backdrop" Margin="-40" RenderTransformOrigin="0.5,0.5">
+                <Rectangle.Fill>
+                    <ImageBrush x:Name="BackdropBrush" Stretch="UniformToFill" />
+                </Rectangle.Fill>
+                <Rectangle.Effect>
+                    <BlurEffect Radius="48" KernelType="Gaussian" RenderingBias="Performance" />
+                </Rectangle.Effect>
+                <Rectangle.CacheMode>
+                    <BitmapCache RenderAtScale="0.5" />
+                </Rectangle.CacheMode>
+            </Rectangle>
+            <Border x:Name="BackdropShade" />
+        </Grid>
         <Border x:Name="Tint" CornerRadius="15" IsHitTestVisible="False" />
         <StackPanel x:Name="Layout" Margin="18,16,18,14">
 
@@ -180,8 +195,12 @@
                 <!-- Like: Spotify only, needs the account connected in Settings. -->
                 <Button x:Name="LikeButton" Grid.Column="2" Style="{StaticResource ModeButton}" VerticalAlignment="Center" Margin="6,0,0,0"
                         FontSize="17" Content="&#xEB51;" ToolTip="Like" AutomationProperties.Name="Like" Visibility="Collapsed" />
-                <Button x:Name="SettingsButton" Grid.Column="3" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="6,-4,-6,0"
-                        Content="&#xE713;" ToolTip="Open Lyrics on Bar" AutomationProperties.Name="Open Lyrics on Bar" />
+                <StackPanel Grid.Column="3" VerticalAlignment="Top" Margin="6,-4,-6,0">
+                    <Button x:Name="SettingsButton" Style="{StaticResource SmallButton}"
+                            Content="&#xE713;" ToolTip="Open Lyrics on Bar" AutomationProperties.Name="Open Lyrics on Bar" />
+                    <Button x:Name="PinButton" Style="{StaticResource SmallButton}" Margin="0,2,0,0"
+                            Content="&#xE718;" ToolTip="Keep open as a floating player" AutomationProperties.Name="Keep open as a floating player" />
+                </StackPanel>
             </Grid>
 
             <!-- Player: seek bar, transport, sync -->

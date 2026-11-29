@@ -21,6 +21,54 @@ public partial class HoverPanel : Window
         Card.Command += c => Command?.Invoke(c);
         // Lines wrap and the layout can change while open: stay glued to the taskbar.
         SizeChanged += (_, _) => { if (IsVisible && _anchor is not null) Place(_anchor); };
+        PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            _dragFrom = IsFloating && !Card.IsInteractive(e.OriginalSource as DependencyObject) ? e.GetPosition(this) : null;
+        };
+        PreviewMouseMove += (_, e) =>
+        {
+            if (_dragFrom is not { } from || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+            var now = e.GetPosition(this);
+            if (Math.Abs(now.X - from.X) < 4 && Math.Abs(now.Y - from.Y) < 4) return;
+            _dragFrom = null;
+            try { DragMove(); } catch (InvalidOperationException) { }
+            Native.GetWindowRect(_hwnd, out var r);
+            Moved?.Invoke(r.Left, r.Top);
+        };
+    }
+
+    private Point? _dragFrom;
+
+    /// <summary>A floating player: stays open where the user put it and can be dragged anywhere.</summary>
+    public bool IsFloating { get; private set; }
+
+    /// <summary>Raised after the floating player is dragged, with its new top-left corner in screen pixels.</summary>
+    public event Action<int, int>? Moved;
+
+    public void MakeFloating()
+    {
+        IsFloating = true;
+        Card.SetPinned(true);
+        Title = "Lyrics on Bar player";
+    }
+
+    /// <summary>Shows the floating player with its top-left corner at (<paramref name="x"/>, <paramref name="y"/>) screen pixels.</summary>
+    public void ShowFloatingAt(int x, int y)
+    {
+        _anchor = null;
+        if (!IsVisible) Show();
+        Native.GetWindowRect(_hwnd, out var self);
+        Native.PlaceTopmost(_hwnd, x, y, self.Width, self.Height);
+    }
+
+    /// <summary>Top-left corner of the window in screen pixels.</summary>
+    public (int X, int Y) ScreenPosition
+    {
+        get
+        {
+            Native.GetWindowRect(_hwnd, out var r);
+            return (r.Left, r.Top);
+        }
     }
 
     public event Action<string>? Command;

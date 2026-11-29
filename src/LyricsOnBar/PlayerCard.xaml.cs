@@ -68,6 +68,10 @@ public partial class PlayerCard : UserControl
             if (_modes?.Repeat is { } mode) ApplyModes(_modes with { Repeat = MediaWatcher.NextRepeat(mode) }, hold: true);
             Command?.Invoke("repeat");
         };
+        PinButton.Click += (_, _) => Command?.Invoke("pin");
+        // Round the blurred backdrop to the card's corners.
+        BackdropHost.SizeChanged += (_, e) =>
+            BackdropHost.Clip = new RectangleGeometry(new Rect(e.NewSize), Card.CornerRadius.TopLeft - 1, Card.CornerRadius.TopLeft - 1);
         WireSeekBar();
         ApplyTheme();
         ApplyLayout(SettingsStore.Current);
@@ -97,6 +101,9 @@ public partial class PlayerCard : UserControl
         SeekTipBox.Background = new SolidColorBrush(_light ? Color.FromRgb(0xFF, 0xFF, 0xFF) : Color.FromRgb(0x2C, 0x2C, 0x33));
         SeekTipBox.BorderBrush = Card.BorderBrush;
         SeekTipText.Foreground = Foreground;
+        // Shade over the blurred cover: keeps text readable whatever the artwork.
+        BackdropShade.Background = new SolidColorBrush(_light ? Color.FromArgb(0xC8, 0xFA, 0xFA, 0xFC) : Color.FromArgb(0xA8, 0x1A, 0x1A, 0x20));
+        Backdrop.Opacity = _light ? 0.55 : 0.9;
         PaintTint();
         _shownIndex = int.MinValue;
         if (_shownDocument is not null) RenderLines(_shownDocument, _lastIndex, false);
@@ -112,6 +119,29 @@ public partial class PlayerCard : UserControl
         ControlsBlock.Margin = top ? new Thickness(0, 14, 0, 0) : new Thickness(0, 12, 0, 0);
         LinesDivider.Margin = top ? new Thickness(0, 14, 0, 8) : new Thickness(0, 12, 0, 8);
         SyncGroup.Visibility = s.ShowSyncControls ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------- Floating ----------
+    /// <summary>Pin glyph: "keep open" on the hover panel, "close" on the floating player.</summary>
+    public void SetPinned(bool pinned)
+    {
+        PinButton.Content = pinned ? "" : ""; // unpin / pin
+        var tip = pinned ? "Close the floating player" : "Keep open as a floating player";
+        PinButton.ToolTip = tip;
+        System.Windows.Automation.AutomationProperties.SetName(PinButton, tip);
+        Cursor = pinned ? Cursors.SizeAll : null;
+    }
+
+    /// <summary>True when <paramref name="source"/> is a button, the seek bar or a lyric line (not a place to drag from).</summary>
+    public bool IsInteractive(DependencyObject? source)
+    {
+        for (var d = source; d is not null && !ReferenceEquals(d, this); d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+        {
+            if (d is System.Windows.Controls.Primitives.ButtonBase || ReferenceEquals(d, SeekArea)) return true;
+            if (d is FrameworkElement { Cursor: var c } && c == Cursors.Hand) return true;
+        }
+
+        return false;
     }
 
     // ---------- Like ----------
@@ -355,6 +385,7 @@ public partial class PlayerCard : UserControl
             _coverSet = true;
             _shownCover = playing.Cover;
             Cover.ImageSource = playing.Cover ?? FallbackCover.Value;
+            BackdropBrush.ImageSource = playing.Cover ?? FallbackCover.Value;
             ApplyTint(playing.Cover ?? FallbackCover.Value);
         }
 

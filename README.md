@@ -27,6 +27,15 @@ Prefer the controls at the bottom? Pick the layout in Settings, which shows a li
 |:---:|:---:|
 | <img src="docs/hover-panel.png" width="330" alt="Controls on top"> | <img src="docs/hover-panel-bottom.png" width="330" alt="Controls at the bottom"> |
 
+### Floating player
+
+Click the **pin** in the panel and it stays open as a floating mini player. Drag it anywhere; it remembers the spot,
+comes back when music plays, and hides over fullscreen games. Click the pin again to close it.
+
+<p align="center">
+  <img src="docs/floating.png" width="360" alt="Floating player">
+</p>
+
 Right-click the bar for a short menu. It opens under the bar, so it never covers the lyric:
 
 <p align="center">
@@ -52,7 +61,7 @@ one website doesn't have the song. Lyrics on Bar:
 |---|---|
 | Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
 | Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | A mini player: cover with a wash of the album's colour, a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. |
+| Hover panel | A mini player over a blurred copy of the album cover: a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. **Pin it** to keep it open as a floating player. |
 | Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
 | Right-click | **Shuffle, previous, play/pause, next, repeat**, then open, sync nudge, second line, English letters on/off, search again, hide, exit |
 | Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |
@@ -61,7 +70,7 @@ one website doesn't have the song. Lyrics on Bar:
 | Polish | Dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check, appears in under a second |
 
 <p align="center">
-  <img src="docs/settings.png" width="520" alt="Settings">
+  <img src="docs/settings.png" width="420" alt="Settings">
 </p>
 
 ## Install

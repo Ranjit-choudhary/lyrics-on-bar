@@ -36,9 +36,10 @@ public partial class SettingsWindow : Window
             .Distinct()
             .OrderBy(name => name)
             .ToList();
+        // One dropdown with a tick box per language; the closed box sums up the choice.
         foreach (var script in Settings.Scripts)
         {
-            var box = new CheckBox { Content = $"{script.Name}  {script.Sample}", Margin = new Thickness(0, 0, 12, 8), Width = 300 };
+            var box = new CheckBox { Content = $"{script.Name}   {script.Sample}", HorizontalAlignment = HorizontalAlignment.Stretch };
             var code = script.Code;
             box.Click += (_, _) => Set(s =>
             {
@@ -46,8 +47,23 @@ public partial class SettingsWindow : Window
                 if (box.IsChecked == true) s.ReadableScripts.Add(code);
             });
             _scriptBoxes[code] = box;
-            ScriptsPanel.Children.Add(box);
+            ScriptsBox.Items.Add(box);
         }
+
+        ScriptsBox.SelectionChanged += (_, _) =>
+        {
+            if (ScriptsBox.SelectedIndex < 0) return;
+            // A click on the row but beside the tick box selects the row: treat it as a tick instead.
+            var picked = ScriptsBox.SelectedItem as CheckBox;
+            ScriptsBox.SelectedIndex = -1;
+            if (picked is not null)
+            {
+                picked.IsChecked = !picked.IsChecked;
+                picked.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            }
+
+            ShowScriptsSummary();
+        };
 
         _topPreview = PreviewSamples.Card(PanelControls.Top, SettingsStore.Current);
         _bottomPreview = PreviewSamples.Card(PanelControls.Bottom, SettingsStore.Current);
@@ -121,11 +137,9 @@ public partial class SettingsWindow : Window
             TitleMatchBox.IsChecked = s.TitleMatchFallback;
             UpdateRecognizeUi(s);
             RomanizeBox.IsChecked = s.Romanize;
-            foreach (var (code, box) in _scriptBoxes)
-            {
-                box.IsChecked = s.ReadableScripts.Contains(code);
-                box.IsEnabled = s.Romanize;
-            }
+            foreach (var (code, box) in _scriptBoxes) box.IsChecked = s.ReadableScripts.Contains(code);
+            ScriptsBox.IsEnabled = s.Romanize;
+            ShowScriptsSummary();
 
             SecondLineBox.SelectedIndex = Array.FindIndex(SecondLineOptions, o => o.Value == s.SecondLine);
             StartupBox.IsChecked = s.StartWithWindows;
@@ -397,6 +411,17 @@ public partial class SettingsWindow : Window
             ModelProgress.Visibility = Visibility.Collapsed;
             UpdateRecognizeUi(SettingsStore.Current);
         }
+    }
+
+    private void ShowScriptsSummary()
+    {
+        var picked = Settings.Scripts.Where(x => _scriptBoxes[x.Code].IsChecked == true).Select(x => x.Name.Split(' ')[0]).ToList();
+        ScriptsBox.Text = picked.Count switch
+        {
+            0 => "None (all in English letters)",
+            <= 2 => string.Join(", ", picked),
+            _ => $"{picked[0]}, {picked[1]} +{picked.Count - 2} more"
+        };
     }
 
     // ---------- Spotify account ----------

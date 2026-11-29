@@ -202,6 +202,8 @@ public partial class WidgetWindow : Window
         LineProgressScale.ScaleX = q;
     }
 
+    public bool IsFullscreenHidden => _hiddenForFullscreen;
+
     public void SetFullscreenHidden(bool hidden)
     {
         _hiddenForFullscreen = hidden;

@@ -22,6 +22,7 @@ public partial class App : Application
     private Forms.NotifyIcon? _tray;
     private readonly Dictionary<string, WidgetWindow> _widgets = new(StringComparer.OrdinalIgnoreCase);
     private HoverPanel? _hover;
+    private HoverPanel? _floating;
     private WidgetWindow? _hoverAnchor;
     private SettingsWindow? _settingsWindow;
     private DispatcherTimer? _tick;
@@ -241,7 +242,7 @@ public partial class App : Application
     private void ToggleUserHidden()
     {
         _userHidden = !_userHidden;
-        if (_userHidden) _hover?.Hide();
+        if (_userHidden) { _hover?.Hide(); _floating?.Hide(); }
         _lastView = null;
         EnsureTicking();
     }
@@ -388,6 +389,8 @@ public partial class App : Application
         foreach (var widget in _widgets.Values) widget.ApplyStyle(SettingsStore.Current);
         _hover?.ApplyTheme();
         _hover?.ApplyLayout(SettingsStore.Current);
+        _floating?.ApplyTheme();
+        _floating?.ApplyLayout(SettingsStore.Current);
     }
 
     private void OnSettingsChanged(Settings previous, Settings next)
@@ -518,10 +521,12 @@ public partial class App : Application
                     playing is null ? 0 : _engine.GetOffsetMs(playing.Track), _engine.IsSearching, _media?.Modes, LikeFor(playing));
             }
 
+            UpdateFloating(playing);
+
             // Only run fast while music plays (or lyrics are being fetched); otherwise sleep.
             var busy = playing is { IsPlaying: true } || _engine.IsSearching;
             _tick.Interval = playing is { IsPlaying: true } ? TimeSpan.FromMilliseconds(100) : TimeSpan.FromMilliseconds(500);
-            if (!busy && _hover is not { IsVisible: true }) _tick.Stop();
+            if (!busy && _hover is not { IsVisible: true } && _floating is not { IsVisible: true }) _tick.Stop();
             if (_settingsWindow is not null && frame.CurrentLineIndex <= 0)
                 _settingsWindow.SetNowPlaying(playing, _engine.LyricSource, _engine.IsSearching);
         }
@@ -679,6 +684,7 @@ public partial class App : Application
     private void ShowHover()
     {
         if (_hoverAnchor is null || _media?.Current is null || _userHidden) return;
+        if (_floating is { IsVisible: true }) return; // the floating player already shows everything
         if (_hover is null)
         {
             _hover = new HoverPanel();
@@ -694,6 +700,67 @@ public partial class App : Application
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (_hoverAnchor is not null) _hover.ShowAbove(_hoverAnchor); });
         _hoverTimer?.Start();
         EnsureTicking();
+    }
+
+    // ---------- Floating player ----------
+
+    /// <summary>Pin button on the hover panel: turn it into a floating player right where it is.</summary>
+    private void PinFloating()
+    {
+        var (x, y) = _hover is { IsVisible: true } ? _hover.ScreenPosition : (200, 200);
+        _hover?.Hide();
+        SettingsStore.Update(s => { s.FloatingPlayer = true; s.FloatingX = x; s.FloatingY = y; });
+        UpdateFloating(_media?.Current);
+        EnsureTicking();
+    }
+
+    private void UnpinFloating()
+    {
+        SettingsStore.Update(s => s.FloatingPlayer = false);
+        _floating?.Hide();
+    }
+
+    /// <summary>Shows, refreshes or hides the floating player: while pinned, music is playing and nothing is fullscreen.</summary>
+    private void UpdateFloating(NowPlaying? playing)
+    {
+        var s = SettingsStore.Current;
+        var fullscreen = _widgets.Values.Any(w => w.IsFullscreenHidden);
+        var want = s.FloatingPlayer && playing is not null && !_userHidden && !fullscreen && _engine is not null;
+        if (!want)
+        {
+            if (_floating is { IsVisible: true } && (!s.FloatingPlayer || _userHidden || fullscreen || playing is null)) _floating.Hide();
+            return;
+        }
+
+        if (_floating is null)
+        {
+            _floating = new HoverPanel();
+            _floating.MakeFloating();
+            _floating.ApplyLayout(s);
+            _floating.Command += c => { if (c == "pin") UnpinFloating(); else OnHoverCommand(c); };
+            _floating.Moved += (x, y) => SettingsStore.Update(st => { st.FloatingX = x; st.FloatingY = y; });
+        }
+
+        _floating.Update(playing, _engine!.Document, _currentIndex, _engine.LyricSource,
+            _engine.GetOffsetMs(playing!.Track), _engine.IsSearching, _media?.Modes, LikeFor(playing));
+        if (!_floating.IsVisible)
+        {
+            var (x, y) = OnScreen(s.FloatingX ?? 200, s.FloatingY ?? 200);
+            _floating.ShowFloatingAt(x, y);
+        }
+    }
+
+    /// <summary>The saved position, moved onto a screen if that monitor is gone.</summary>
+    private static (int X, int Y) OnScreen(int x, int y)
+    {
+        foreach (var screen in Forms.Screen.AllScreens)
+        {
+            var area = screen.WorkingArea;
+            if (x >= area.Left - 40 && x < area.Right - 80 && y >= area.Top - 10 && y < area.Bottom - 60) return (x, y);
+        }
+
+        var main = Forms.Screen.PrimaryScreen!.WorkingArea;
+        return (main.Left + 80, main.Top + 80);
     }
 
     // ---------- Like (Spotify account, optional) ----------
@@ -784,6 +851,7 @@ public partial class App : Application
             case "later" when track is not null: await _engine.NudgeOffsetAsync(track, -250); break;
             case "resetoffset" when track is not null: await _engine.ResetOffsetAsync(track); break;
             case "settings": _hover?.Hide(); OpenSettings(); break;
+            case "pin": PinFloating(); break;
             case "spotify-connect": _hover?.Hide(); OpenSettings(); break;
             case "like": await ToggleLikeAsync(); break;
         }
