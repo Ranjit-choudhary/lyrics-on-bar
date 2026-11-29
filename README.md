@@ -82,7 +82,7 @@ one website doesn't have the song. Lyrics on Bar:
 2. Unzip anywhere (for example `C:\Apps\LyricsOnBar`) and run **LyricsOnBar.exe**. No installer, and no .NET needed.
 3. A desktop shortcut is created on first run. Play a song in Spotify.
 
-Windows SmartScreen may warn about an unsigned app; choose **More info → Run anyway**.
+Windows SmartScreen may warn about an unsigned app; choose **More info → Run anyway**. Releases are built from this repository by GitHub Actions; signing is being set up ([code signing policy](CODE_SIGNING_POLICY.md)).
 
 Requires Windows 10 (version 2004 or later) or Windows 11, on x64 or ARM64. Works with mouse, touch and pen.
 

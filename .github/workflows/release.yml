@@ -1,0 +1,111 @@
+# Builds the Windows downloads on GitHub's own machines, straight from the code in this repository.
+#
+#  - Push a tag like v1.8.0  -> builds x64 and ARM64, runs the tests, attaches both zips to that release.
+#  - "Run workflow" by hand    -> same build and tests; the zips are kept as workflow artifacts (no release).
+#
+# Code signing (SignPath Foundation, free for open source) switches on by itself once these are set in
+# Settings > Secrets and variables > Actions:
+#   secret   SIGNPATH_API_TOKEN
+#   variable SIGNPATH_ORGANIZATION_ID
+#   variable SIGNPATH_PROJECT_SLUG        (for example: lyrics-on-bar)
+#   variable SIGNPATH_SIGNING_POLICY_SLUG (for example: release-signing)
+# Until then the zips are published unsigned, exactly like the hand-made releases before.
+
+name: Build and release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # attach zips to the release
+  actions: read     # SignPath reads the uploaded build artifact
+
+jobs:
+  build:
+    name: Build ${{ matrix.rid }}
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        rid: [win-x64, win-arm64]
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      SIGNING: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test (lyric engine)
+        if: matrix.rid == 'win-x64'
+        run: dotnet test tests/TaskbarLyrics.Core.Tests -c Release
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish src/LyricsOnBar -c Release -r ${{ matrix.rid }} --self-contained `
+            -p:PublishSingleFile=true -o out/${{ matrix.rid }}
+          if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          Remove-Item out/${{ matrix.rid }}/*.pdb
+
+      - name: Upload build
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyricsOnBar-${{ matrix.rid }}
+          path: out/${{ matrix.rid }}/
+          if-no-files-found: error
+
+      - name: Sign (SignPath)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600   # time to approve the request in SignPath
+          output-artifact-directory: signed/${{ matrix.rid }}
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $source = if ($env:SIGNING -eq 'true') { "signed/${{ matrix.rid }}" } else { "out/${{ matrix.rid }}" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$source/*" -DestinationPath "dist/LyricsOnBar-${{ matrix.rid }}.zip"
+          Get-Item dist/*.zip | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-${{ matrix.rid }}
+          path: dist/LyricsOnBar-${{ matrix.rid }}.zip
+
+  release:
+    name: Attach to release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: zip-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber --repo "$REPO"
+          else
+            gh release create "$TAG" dist/*.zip --repo "$REPO" --title "$TAG" --generate-notes
+          fi
