@@ -100,10 +100,12 @@ public sealed partial class VocalRecognizer : IDisposable
         }
     }
     /// <summary>Loads the model and starts listening on a worker thread, so the UI never waits on the 57 MB load.</summary>
-    public void Start()
+    /// <param name="languageHint">Whisper language code guessed from the song's title ("hi", "ko"…), or null to let the model decide.</param>
+    public void Start(string? languageHint = null)
     {
         if (IsRunning || !SpeechModel.IsReady) return;
         _starting = true;
+        _wantedLanguage = languageHint ?? "auto";
         Task.Run(StartCore);
     }
 
@@ -112,6 +114,12 @@ public sealed partial class VocalRecognizer : IDisposable
         try
         {
             try { _worker?.Wait(1500); } catch { } // the previous run must release the model first
+            if (_processor is not null && _language != _wantedLanguage)
+            {
+                _processor.Dispose(); // a different song's language: rebuild for this one
+                _processor = null;
+            }
+
             EnsureProcessor();
             lock (_gate) _buffer.Clear();
             _capture = new WasapiLoopbackCapture();
@@ -207,6 +215,7 @@ public sealed partial class VocalRecognizer : IDisposable
                 var parts = new List<string>();
                 await foreach (var segment in _processor!.ProcessAsync(chunk, token).ConfigureAwait(false))
                 {
+                    if (IsUnlikelyLanguage(segment.Text, segment.Language)) continue;
                     var text = Clean(segment.Text);
                     if (text.Length > 0) parts.Add(text); // Whisper.net reports Probability as 0 here; Clean() drops noise
                 }
@@ -236,8 +245,9 @@ public sealed partial class VocalRecognizer : IDisposable
     private void EnsureProcessor()
     {
         _factory ??= WhisperFactory.FromPath(ModelPath);
+        if (_processor is null) _language = _wantedLanguage;
         _processor ??= _factory.CreateBuilder()
-            .WithLanguage("auto")
+            .WithLanguage(_language)
             .WithThreads(Math.Clamp(Environment.ProcessorCount / 3, 2, 4))
             .WithAudioContextSize(384)
             .WithNoContext()
@@ -252,11 +262,57 @@ public sealed partial class VocalRecognizer : IDisposable
         await foreach (var segment in _processor.ProcessAsync(samples, token).ConfigureAwait(false))
         {
             RawSegment?.Invoke($"raw '{segment.Text}' p={segment.Probability:0.00} lang={segment.Language}");
+            if (IsUnlikelyLanguage(segment.Text, segment.Language)) continue;
             var text = Clean(segment.Text);
             if (text.Length > 0) parts.Add(text); // Whisper.net reports Probability as 0 here; Clean() drops noise
         }
 
         return string.Join(" ", parts).Trim();
+    }
+
+    private string _language = "auto";
+    private volatile string _wantedLanguage = "auto";
+
+    /// <summary>
+    /// The small model often mistakes Indian and other songs for Chinese, Japanese or Korean and writes out
+    /// nonsense in that script. When the song's title gave no hint of an East Asian language, such text is dropped.
+    /// </summary>
+    private bool IsUnlikelyLanguage(string text, string? detected)
+    {
+        if (_language != "auto") return false; // the language was set from the title, so trust it
+        if (detected is "zh" or "ja" or "ko" or "yue") return true;
+        foreach (var c in text)
+        {
+            if (c is (>= '\u3040' and <= '\u30FF') or (>= '\u3400' and <= '\u9FFF') or (>= '\uAC00' and <= '\uD7AF')) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whisper language code for the script the song's title or artist is written in, or null if it's Latin or mixed.</summary>
+    public static string? GuessLanguage(string title, string artist)
+    {
+        foreach (var c in title + " " + artist)
+        {
+            switch (c)
+            {
+                case >= '\u0900' and <= '\u097F': return "hi";
+                case >= '\u0980' and <= '\u09FF': return "bn";
+                case >= '\u0A00' and <= '\u0A7F': return "pa";
+                case >= '\u0A80' and <= '\u0AFF': return "gu";
+                case >= '\u0B80' and <= '\u0BFF': return "ta";
+                case >= '\u0C00' and <= '\u0C7F': return "te";
+                case >= '\u0C80' and <= '\u0CFF': return "kn";
+                case >= '\u0D00' and <= '\u0D7F': return "ml";
+                case >= '\uAC00' and <= '\uD7AF': return "ko";
+                case >= '\u3040' and <= '\u30FF': return "ja";
+                case >= '\u4E00' and <= '\u9FFF': return "zh";
+                case >= '\u0400' and <= '\u04FF': return "ru";
+                case >= '\u0600' and <= '\u06FF': return "ur";
+            }
+        }
+
+        return null;
     }
 
     private static double Rms(float[] samples)
@@ -266,7 +322,7 @@ public sealed partial class VocalRecognizer : IDisposable
         return Math.Sqrt(sum / samples.Length);
     }
 
-    /// <summary>Drops the model's non-lyric outputs ("[Music]", "â™ª", "Thanks for watching!").</summary>
+    /// <summary>Drops the model's non-lyric outputs ("[Music]", "♪", "Thanks for watching!").</summary>
     internal static string Clean(string text)
     {
         var t = NoiseRegex().Replace(text, " ");
@@ -274,7 +330,7 @@ public sealed partial class VocalRecognizer : IDisposable
         return HallucinationRegex().IsMatch(t) ? string.Empty : t;
     }
 
-    [GeneratedRegex(@"\[[^\]]*\]|\([^\)]*\)|[â™ªâ™«ðŸŽµðŸŽ¶]+|\*[^*]*\*")]
+    [GeneratedRegex(@"\[[^\]]*\]|\([^\)]*\)|[♪♫\uD83C\uDFB5\uDFB6]+|\*[^*]*\*")]
     private static partial Regex NoiseRegex();
 
     [GeneratedRegex(@"^(thank(s| you)( so much)? for watching|subscribe|please subscribe|you|music|thank you\.?)$", RegexOptions.IgnoreCase)]

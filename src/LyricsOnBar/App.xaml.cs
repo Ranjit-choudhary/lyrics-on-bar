@@ -610,6 +610,7 @@ public partial class App : Application
         {
             _heardForTrack = playing?.Track.Id;
             _heardLine = null;
+            _recognizer?.Stop(); // restarts below with the new song's language
         }
 
         if (needed && _recognizer is not { IsRunning: true })
@@ -625,7 +626,7 @@ public partial class App : Application
                 });
             }
 
-            _recognizer.Start();
+            _recognizer.Start(VocalRecognizer.GuessLanguage(playing!.Track.Title, playing.Track.Artist));
         }
         else if (!needed && _recognizer is { IsRunning: true })
         {
