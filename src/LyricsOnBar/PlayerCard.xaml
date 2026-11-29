@@ -11,17 +11,17 @@
 
         <!-- Flat round transport button -->
         <Style x:Key="RoundButton" TargetType="Button">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="18" />
             <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" CornerRadius="16" Background="Transparent">
+                        <Border x:Name="Bg" CornerRadius="22" Background="Transparent">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -42,24 +42,34 @@
 
         <!-- Accent play/pause -->
         <Style x:Key="PlayButtonStyle" TargetType="Button" BasedOn="{StaticResource RoundButton}">
-            <Setter Property="Width" Value="38" />
-            <Setter Property="Height" Value="38" />
-            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Width" Value="56" />
+            <Setter Property="Height" Value="56" />
+            <Setter Property="FontSize" Value="22" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Ellipse Fill="{DynamicResource AccentFill}" />
+                        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse Fill="{DynamicResource AccentFill}">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.4" />
+                                </Ellipse.Effect>
+                            </Ellipse>
                             <Ellipse x:Name="Shine" Fill="White" Opacity="0" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Shine" Property="Opacity" Value="0.14" />
+                                <Setter TargetName="Shine" Property="Opacity" Value="0.12" />
+                                <Setter TargetName="Root" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="1.06" ScaleY="1.06" /></Setter.Value>
+                                </Setter>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Shine" Property="Opacity" Value="0.24" />
+                                <Setter TargetName="Shine" Property="Opacity" Value="0.22" />
+                                <Setter TargetName="Root" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="0.96" ScaleY="0.96" /></Setter.Value>
+                                </Setter>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -93,64 +103,99 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Shuffle / repeat: accent colour and a dot underneath when on (Tag="on"). -->
+        <Style x:Key="ModeButton" TargetType="Button" BasedOn="{StaticResource RoundButton}">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Bg" CornerRadius="19" Background="Transparent" />
+                            <ContentPresenter x:Name="Glyph" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.75" />
+                            <Ellipse x:Name="Dot" Width="4" Height="4" Fill="{DynamicResource AccentFill}" VerticalAlignment="Bottom"
+                                     Margin="0,0,0,3" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="on">
+                                <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="{DynamicResource AccentFill}" />
+                                <Setter TargetName="Glyph" Property="Opacity" Value="1" />
+                                <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverFill}" />
+                                <Setter TargetName="Glyph" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource PressFill}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
-    <Border x:Name="Card" CornerRadius="14" BorderThickness="1" Width="324">
+    <Border x:Name="Card" CornerRadius="16" BorderThickness="1" Width="340">
       <Grid>
         <!-- Soft wash of the album's colour from the top; changes with each song. -->
-        <Border x:Name="Tint" CornerRadius="13" IsHitTestVisible="False" />
-        <DockPanel x:Name="Layout" LastChildFill="True" Margin="16,14">
+        <Border x:Name="Tint" CornerRadius="15" IsHitTestVisible="False" />
+        <StackPanel x:Name="Layout" Margin="18,16,18,14">
 
-            <!-- Controls: one line -->
-            <StackPanel x:Name="ControlsBlock" DockPanel.Dock="Top">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="PrevButton" Style="{StaticResource RoundButton}" Content="&#xE892;" ToolTip="Previous" AutomationProperties.Name="Previous" />
-                        <Button x:Name="PlayButton" Style="{StaticResource PlayButtonStyle}" Content="&#xE768;" ToolTip="Play / pause" AutomationProperties.Name="Play / pause" Margin="4,0" />
-                        <Button x:Name="NextButton" Style="{StaticResource RoundButton}" Content="&#xE893;" ToolTip="Next" AutomationProperties.Name="Next" />
-                    </StackPanel>
-                    <Border x:Name="SyncGroup" Grid.Column="2" CornerRadius="14" Background="{DynamicResource SubtleFill}"
-                            VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Sync for this song: lyrics late → −, early → +">
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="EarlierButton" Style="{StaticResource SmallButton}" Content="&#xE738;" ToolTip="Lyrics late? Show them 0.25 s earlier" AutomationProperties.Name="Lyrics late? Show them 0.25 s earlier" />
-                            <TextBlock x:Name="OffsetText" FontSize="11.5" VerticalAlignment="Center" MinWidth="40" TextAlignment="Center"
-                                       ToolTip="Sync for this song · click to reset" Cursor="Hand" Text="0.00 s" />
-                            <Button x:Name="LaterButton" Style="{StaticResource SmallButton}" Content="&#xE710;" ToolTip="Lyrics early? Show them 0.25 s later" AutomationProperties.Name="Lyrics early? Show them 0.25 s later" />
-                        </StackPanel>
+            <!-- Now playing: cover, title, artist, settings -->
+            <Grid x:Name="Header">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="68" Height="68" Margin="0,0,14,0">
+                    <!-- Shadow on its own shape so the artwork stays sharp. -->
+                    <Border CornerRadius="12" Background="Black" Opacity="0.55">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.5" />
+                        </Border.Effect>
                     </Border>
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="SettingsButton" Style="{StaticResource SmallButton}" Content="&#xE713;" ToolTip="Open Lyrics on Bar" AutomationProperties.Name="Open Lyrics on Bar" />
-                    </StackPanel>
+                    <Border x:Name="CoverFrame" CornerRadius="12" BorderThickness="1">
+                        <Border.Background>
+                            <ImageBrush x:Name="Cover" Stretch="UniformToFill" />
+                        </Border.Background>
+                    </Border>
                 </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ArtistText" FontSize="13" Opacity="0.78" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    <TextBlock x:Name="SourceText" FontSize="10.5" Opacity="0.5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                </StackPanel>
+                <Button x:Name="SettingsButton" Grid.Column="2" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="6,-4,-6,0"
+                        Content="&#xE713;" ToolTip="Open Lyrics on Bar" AutomationProperties.Name="Open Lyrics on Bar" />
+            </Grid>
 
-                <Grid x:Name="ProgressRow" Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ElapsedText" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
-                               Typography.NumeralAlignment="Tabular" Text="0:00" />
+            <!-- Player: seek bar, transport, sync -->
+            <StackPanel x:Name="ControlsBlock" Margin="0,14,0,0">
+                <Grid x:Name="ProgressRow">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
-                    <Grid x:Name="SeekArea" Grid.Column="1" AutomationProperties.Name="Seek bar" Height="18" Margin="8,0" Background="Transparent" Cursor="Hand">
+                    <Grid x:Name="SeekArea" AutomationProperties.Name="Seek bar" Height="18" Background="Transparent" Cursor="Hand">
                         <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="0*" />
                                 <ColumnDefinition Width="1*" />
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="ProgressBack" Grid.ColumnSpan="2" CornerRadius="2" />
-                            <Border x:Name="ProgressFill" CornerRadius="2" />
+                            <Border x:Name="ProgressBack" Grid.ColumnSpan="2" CornerRadius="3" />
+                            <Border x:Name="ProgressFill" CornerRadius="3" />
                         </Grid>
                         <Canvas x:Name="KnobLayer" IsHitTestVisible="False">
-                            <Ellipse x:Name="Knob" Width="12" Height="12" Fill="White" Opacity="0" Canvas.Top="3">
+                            <Ellipse x:Name="Knob" Width="13" Height="13" Fill="White" Opacity="0" Canvas.Top="2.5">
                                 <Ellipse.Effect>
-                                    <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.45" />
+                                    <DropShadowEffect BlurRadius="5" ShadowDepth="0" Opacity="0.45" />
                                 </Ellipse.Effect>
                             </Ellipse>
                         </Canvas>
@@ -162,41 +207,45 @@
                             </Border>
                         </Popup>
                     </Grid>
-                    <TextBlock x:Name="DurationText" Grid.Column="2" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
-                               Typography.NumeralAlignment="Tabular" TextAlignment="Right" Text="0:00" />
+                    <TextBlock x:Name="ElapsedText" Grid.Row="1" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Left"
+                               Typography.NumeralAlignment="Tabular" Text="0:00" />
+                    <TextBlock x:Name="DurationText" Grid.Row="1" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Right"
+                               Typography.NumeralAlignment="Tabular" Text="0:00" />
                 </Grid>
-            </StackPanel>
 
-            <!-- Track + lyrics -->
-            <StackPanel x:Name="InfoBlock" Margin="0,12,0,0">
-                <Grid>
+                <!-- Transport: shuffle · previous · PLAY · next · repeat -->
+                <Grid x:Name="TransportRow" Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="56" Height="56" Margin="0,0,13,0">
-                        <!-- Shadow on its own shape so the artwork stays sharp. -->
-                        <Border CornerRadius="10" Background="Black" Opacity="0.55">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.5" />
-                            </Border.Effect>
-                        </Border>
-                        <Border x:Name="CoverFrame" CornerRadius="10" BorderThickness="1">
-                            <Border.Background>
-                                <ImageBrush x:Name="Cover" Stretch="UniformToFill" />
-                            </Border.Background>
-                        </Border>
-                    </Grid>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="TitleText" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="ArtistText" FontSize="12.5" Opacity="0.78" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
-                        <TextBlock x:Name="SourceText" FontSize="10.5" Opacity="0.5" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
-                    </StackPanel>
+                    <Button x:Name="ShuffleButton" Style="{StaticResource ModeButton}" Content="&#xE8B1;" ToolTip="Shuffle" AutomationProperties.Name="Shuffle" />
+                    <Button x:Name="PrevButton" Grid.Column="1" Style="{StaticResource RoundButton}" Content="&#xE892;" ToolTip="Previous" AutomationProperties.Name="Previous" />
+                    <Button x:Name="PlayButton" Grid.Column="2" Style="{StaticResource PlayButtonStyle}" Content="&#xE768;" ToolTip="Play / pause" AutomationProperties.Name="Play / pause" Margin="10,0" />
+                    <Button x:Name="NextButton" Grid.Column="3" Style="{StaticResource RoundButton}" Content="&#xE893;" ToolTip="Next" AutomationProperties.Name="Next" />
+                    <Button x:Name="RepeatButton" Grid.Column="4" Style="{StaticResource ModeButton}" Content="&#xE8EE;" ToolTip="Repeat" AutomationProperties.Name="Repeat" />
                 </Grid>
-                <Border x:Name="LinesDivider" Height="1" Margin="0,12,0,8" />
-                <StackPanel x:Name="LinesPanel" />
+
+                <!-- Sync for this song (optional) -->
+                <Border x:Name="SyncGroup" CornerRadius="14" Background="{DynamicResource SubtleFill}" HorizontalAlignment="Center"
+                        Margin="0,10,0,0" ToolTip="Sync for this song: lyrics late → −, early → +">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Sync" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="12,0,2,0" />
+                        <Button x:Name="EarlierButton" Style="{StaticResource SmallButton}" Content="&#xE738;" ToolTip="Lyrics late? Show them 0.25 s earlier" AutomationProperties.Name="Lyrics late? Show them 0.25 s earlier" />
+                        <TextBlock x:Name="OffsetText" FontSize="11.5" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center"
+                                   Typography.NumeralAlignment="Tabular" ToolTip="Sync for this song · click to reset" Cursor="Hand" Text="0.00 s" />
+                        <Button x:Name="LaterButton" Style="{StaticResource SmallButton}" Content="&#xE710;" ToolTip="Lyrics early? Show them 0.25 s later" AutomationProperties.Name="Lyrics early? Show them 0.25 s later" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </DockPanel>
+
+            <!-- Lyrics around the current line -->
+            <Border x:Name="LinesDivider" Height="1" Margin="0,14,0,8" />
+            <StackPanel x:Name="LinesPanel" />
+        </StackPanel>
       </Grid>
     </Border>
 </UserControl>

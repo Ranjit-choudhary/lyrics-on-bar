@@ -8,6 +8,8 @@ internal static class PreviewSamples
     public static readonly TrackInfo Track =
         new("Spotify|Tum Hi Ho|Arijit Singh", "Tum Hi Ho", "Arijit Singh", "Aashiqui 2", "Spotify", TimeSpan.FromSeconds(262));
 
+    public static readonly PlayerModes Modes = new(true, global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
+
     public static NowPlaying Playing => new(Track, true, TimeSpan.FromSeconds(83), DateTimeOffset.UtcNow, null, "Spotify");
 
     public static readonly LyricDocument Document = new(
@@ -24,7 +26,7 @@ internal static class PreviewSamples
     {
         var card = new PlayerCard { IsHitTestVisible = false, Focusable = false };
         Apply(card, controls, settings);
-        card.Update(Playing, Document, 1, "LRCLIB", 250, searching: false);
+        card.Update(Playing, Document, 1, "LRCLIB", 250, searching: false, Modes);
         return card;
     }
 

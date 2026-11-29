@@ -514,7 +514,7 @@ public partial class App : Application
             if (_hover is { IsVisible: true })
             {
                 _hover.Update(playing, _engine.Document, _currentIndex, _engine.LyricSource,
-                    playing is null ? 0 : _engine.GetOffsetMs(playing.Track), _engine.IsSearching);
+                    playing is null ? 0 : _engine.GetOffsetMs(playing.Track), _engine.IsSearching, _media?.Modes);
             }
 
             // Only run fast while music plays (or lyrics are being fetched); otherwise sleep.
@@ -687,7 +687,7 @@ public partial class App : Application
         }
 
         _hover.Update(_media.Current, _engine?.Document, _currentIndex, _engine?.LyricSource,
-            _engine?.GetOffsetMs(_media.Current.Track) ?? 0, _engine?.IsSearching == true);
+            _engine?.GetOffsetMs(_media.Current.Track) ?? 0, _engine?.IsSearching == true, _media.Modes);
         _hover.ShowAbove(_hoverAnchor);
         // Size is known after first layout; place again so it hugs the taskbar.
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (_hoverAnchor is not null) _hover.ShowAbove(_hoverAnchor); });
@@ -723,6 +723,8 @@ public partial class App : Application
             case "prev": await _media.PreviousAsync(); break;
             case "next": await _media.NextAsync(); break;
             case "playpause": await _media.TogglePlayPauseAsync(); break;
+            case "shuffle": await _media.ToggleShuffleAsync(); break;
+            case "repeat": await _media.CycleRepeatAsync(); break;
             case "earlier" when track is not null: await _engine.NudgeOffsetAsync(track, +250); break;
             case "later" when track is not null: await _engine.NudgeOffsetAsync(track, -250); break;
             case "resetoffset" when track is not null: await _engine.ResetOffsetAsync(track); break;

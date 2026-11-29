@@ -117,14 +117,15 @@ public sealed class MediaWatcher : IDisposable
     public async Task CycleRepeatAsync()
     {
         if (_session is not { } s || Modes?.Repeat is not { } mode) return;
-        var next = mode switch
-        {
-            Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
-            Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
-            _ => Windows.Media.MediaPlaybackAutoRepeatMode.None
-        };
-        await s.TryChangeAutoRepeatModeAsync(next);
+        await s.TryChangeAutoRepeatModeAsync(NextRepeat(mode));
     }
+
+    public static Windows.Media.MediaPlaybackAutoRepeatMode NextRepeat(Windows.Media.MediaPlaybackAutoRepeatMode mode) => mode switch
+    {
+        Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+        Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+        _ => Windows.Media.MediaPlaybackAutoRepeatMode.None
+    };
 
     public async Task SeekAsync(TimeSpan position)
     {

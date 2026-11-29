@@ -43,6 +43,17 @@ public partial class PlayerCard : UserControl
         LaterButton.Click += (_, _) => Command?.Invoke("later");
         OffsetText.MouseLeftButtonUp += (_, _) => Command?.Invoke("resetoffset");
         SettingsButton.Click += (_, _) => Command?.Invoke("settings");
+        // Show the new state at once; the player confirms it on a later update.
+        ShuffleButton.Click += (_, _) =>
+        {
+            if (_modes?.Shuffle is { } on) ApplyModes(_modes with { Shuffle = !on }, hold: true);
+            Command?.Invoke("shuffle");
+        };
+        RepeatButton.Click += (_, _) =>
+        {
+            if (_modes?.Repeat is { } mode) ApplyModes(_modes with { Repeat = MediaWatcher.NextRepeat(mode) }, hold: true);
+            Command?.Invoke("repeat");
+        };
         WireSeekBar();
         ApplyTheme();
         ApplyLayout(SettingsStore.Current);
@@ -80,15 +91,47 @@ public partial class PlayerCard : UserControl
     /// <summary>Controls on top or at the bottom, sync buttons shown or hidden.</summary>
     public void ApplyLayout(Settings s)
     {
+        // The song is always on top. "Top" puts the player right under it, "bottom" puts it after the lyrics.
         var top = s.PanelControls == PanelControls.Top;
-        DockPanel.SetDock(ControlsBlock, top ? Dock.Top : Dock.Bottom);
-        InfoBlock.Margin = top ? new Thickness(0, 12, 0, 0) : new Thickness(0, 0, 0, 10);
-        // At the bottom, progress sits above the buttons; on top, below them.
-        ControlsBlock.Children.Remove(ProgressRow);
-        ControlsBlock.Children.Insert(top ? 1 : 0, ProgressRow);
-        ProgressRow.Margin = top ? new Thickness(0, 8, 0, 0) : new Thickness(0, 2, 0, 8);
+        Layout.Children.Remove(ControlsBlock);
+        Layout.Children.Insert(top ? 1 : Layout.Children.Count, ControlsBlock);
+        ControlsBlock.Margin = top ? new Thickness(0, 14, 0, 0) : new Thickness(0, 12, 0, 0);
+        LinesDivider.Margin = top ? new Thickness(0, 14, 0, 8) : new Thickness(0, 12, 0, 8);
         SyncGroup.Visibility = s.ShowSyncControls ? Visibility.Visible : Visibility.Collapsed;
-        Card.Width = s.ShowSyncControls ? 324 : 284;
+    }
+
+    // ---------- Shuffle / repeat ----------
+    private PlayerModes? _modes;
+    private DateTime _holdModesUntil;
+
+    /// <summary>Lights shuffle / repeat when on, and dims them when the player doesn't let other apps change them.</summary>
+    private void ApplyModes(PlayerModes? modes, bool hold = false)
+    {
+        if (hold) _holdModesUntil = DateTime.UtcNow.AddMilliseconds(1500);
+        else if (DateTime.UtcNow < _holdModesUntil) return;
+        if (Equals(modes, _modes) && !hold) return;
+        _modes = modes;
+
+        ShuffleButton.IsEnabled = modes?.Shuffle is not null;
+        ShuffleButton.Tag = modes?.Shuffle == true ? "on" : null;
+        ShuffleButton.ToolTip = modes?.Shuffle switch
+        {
+            true => "Shuffle: on",
+            false => "Shuffle: off",
+            _ => "This player doesn't let other apps change shuffle"
+        };
+
+        var mode = modes?.Repeat;
+        RepeatButton.IsEnabled = mode is not null;
+        RepeatButton.Tag = mode is null or global::Windows.Media.MediaPlaybackAutoRepeatMode.None ? null : "on";
+        RepeatButton.Content = mode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track ? "" : ""; // repeat one / all
+        RepeatButton.ToolTip = mode switch
+        {
+            global::Windows.Media.MediaPlaybackAutoRepeatMode.List => "Repeat: all",
+            global::Windows.Media.MediaPlaybackAutoRepeatMode.Track => "Repeat: this song",
+            global::Windows.Media.MediaPlaybackAutoRepeatMode.None => "Repeat: off",
+            _ => "This player doesn't let other apps change repeat"
+        };
     }
 
     private int _lastIndex = -1;
@@ -250,9 +293,11 @@ public partial class PlayerCard : UserControl
     private void PlaceKnob() =>
         Canvas.SetLeft(Knob, Math.Clamp(_fraction, 0, 1) * SeekArea.ActualWidth - Knob.Width / 2);
 
-    public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching)
+    public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,
+        PlayerModes? modes = null)
     {
         if (playing is null) return;
+        ApplyModes(modes);
         var track = playing.Track;
         if (TitleText.Text != track.Title) TitleText.Text = track.Title;
         if (ArtistText.Text != track.Artist) ArtistText.Text = track.Artist;

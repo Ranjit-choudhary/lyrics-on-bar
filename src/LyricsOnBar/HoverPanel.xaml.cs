@@ -60,6 +60,7 @@ public partial class HoverPanel : Window
         base.Hide();
     }
 
-    public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching) =>
-        Card.Update(playing, document, currentIndex, lyricSource, offsetMs, searching);
+    public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,
+        PlayerModes? modes = null) =>
+        Card.Update(playing, document, currentIndex, lyricSource, offsetMs, searching, modes);
 }

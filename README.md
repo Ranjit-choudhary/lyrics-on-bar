@@ -14,7 +14,7 @@
 
 ## In use
 
-Hover the bar and the player card opens next to the taskbar. Controls are on one line at the top, nearest the bar.
+Hover the bar and a mini music player opens next to the taskbar: the song and cover, a seek bar, big play/pause with shuffle, previous, next and repeat, and the lyrics around the current line.
 Click any line to jump the song there.
 
 <p align="center">
@@ -52,7 +52,7 @@ one website doesn't have the song. Lyrics on Bar:
 |---|---|
 | Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
 | Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | One row of controls (previous, play/pause, next, sync, settings), a **seek bar** (click or drag), cover with a wash of the album's colour, nearby lines (**click a line to jump there**). Controls on top or bottom; sync buttons can be hidden. |
+| Hover panel | A mini player: cover with a wash of the album's colour, a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. |
 | Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
 | Right-click | **Shuffle, previous, play/pause, next, repeat**, then open, sync nudge, second line, English letters on/off, search again, hide, exit |
 | Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |

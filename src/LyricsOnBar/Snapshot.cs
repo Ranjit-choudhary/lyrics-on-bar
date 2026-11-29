@@ -29,7 +29,7 @@ internal static class Snapshot
             var hover = new HoverPanel { Left = -20000, Top = -20000 };
             hover.ApplyLayout(copy);
             hover.Show();
-            hover.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false);
+            hover.Update(PreviewSamples.Playing, PreviewSamples.Document, 1, "LRCLIB", 250, searching: false, PreviewSamples.Modes);
             Save(hover, Path.Combine(folder, name + ".png"));
             if (name == "hover-top") Save(hover, Path.Combine(folder, "hover-top-clear.png"), Colors.Transparent, includeMargin: true);
             hover.Close();
