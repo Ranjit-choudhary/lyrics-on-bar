@@ -113,8 +113,8 @@ public partial class PlayerCard : UserControl
         Resources["AccentFill"] = _accent;
         ProgressBack.Background = new SolidColorBrush(_light ? Color.FromArgb(0x20, 0, 0, 0) : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF));
         ProgressFill.Background = _accent;
-        Wave.Played = _accent;
-        Wave.Unplayed = new SolidColorBrush(_light ? Color.FromArgb(0x30, 0, 0, 0) : Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+        Wave.Played = _accent is SolidColorBrush solid ? solid.Color : Color.FromRgb(0x9D, 0x7B, 0xFA);
+        Wave.Unplayed = _light ? Color.FromArgb(0x40, 0, 0, 0) : Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF);
         Wave.InvalidateVisual();
         var hairline = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
         LinesDivider.Background = hairline;
@@ -376,7 +376,6 @@ public partial class PlayerCard : UserControl
         // The label is its own little window: close it with the panel.
         IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); SetAnimating(false); } };
         ProgressTrack.SizeChanged += (_, _) => PlaceFill();
-        Wave.Levels += ShowEqualizer;
     }
 
     /// <summary>Shows the time for <paramref name="fraction"/> in a small label centred over that point of the bar.</summary>
@@ -445,7 +444,7 @@ public partial class PlayerCard : UserControl
 
     private void PlaceKnob() => PlaceFill();
 
-    // ---------- Playing animation: sound waves and equalizer ----------
+    // ---------- Playing animation: sound waves ----------
     /// <summary>Off in snapshots, so pictures show a still frame.</summary>
     public static bool AnimationsEnabled { get; set; } = true;
 
@@ -457,13 +456,6 @@ public partial class PlayerCard : UserControl
         if (on == _animating) return;
         _animating = on;
         Wave.Running = on;
-    }
-
-    private void ShowEqualizer(double low, double mid, double high)
-    {
-        ((ScaleTransform)EqA.RenderTransform).ScaleY = Math.Clamp(0.2 + low, 0.2, 1);
-        ((ScaleTransform)EqB.RenderTransform).ScaleY = Math.Clamp(0.2 + mid * 1.2, 0.2, 1);
-        ((ScaleTransform)EqC.RenderTransform).ScaleY = Math.Clamp(0.2 + high * 1.4, 0.2, 1);
     }
 
     public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,

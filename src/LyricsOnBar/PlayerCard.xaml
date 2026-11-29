@@ -224,18 +224,6 @@
                             </TextBlock>
                             <TextBlock x:Name="ArtistText" FontSize="13" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                <!-- Little equalizer: follows the bass, mids and treble of the sound waves. -->
-                                <StackPanel x:Name="Equalizer" Orientation="Horizontal" VerticalAlignment="Center" Height="10" Margin="0,0,6,0">
-                                    <Rectangle x:Name="EqA" Width="2.5" Height="10" RadiusX="1" RadiusY="1" Fill="{DynamicResource AccentFill}" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
-                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.55" /></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                    <Rectangle x:Name="EqB" Width="2.5" Height="10" RadiusX="1" RadiusY="1" Fill="{DynamicResource AccentFill}" VerticalAlignment="Bottom" Margin="1.5,0" RenderTransformOrigin="0.5,1">
-                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.95" /></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                    <Rectangle x:Name="EqC" Width="2.5" Height="10" RadiusX="1" RadiusY="1" Fill="{DynamicResource AccentFill}" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
-                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.7" /></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                </StackPanel>
                                 <TextBlock x:Name="SourceText" FontSize="10.5" Foreground="#99FFFFFF" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>

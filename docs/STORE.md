@@ -25,7 +25,7 @@ What's already in place, what you still have to do yourself, and what to paste i
    ```powershell
    .\packaging\build-msix.ps1 -IdentityName "<Name>" -Publisher "<CN=…>" -PublisherDisplayName "<Your name>"
    ```
-   The `.msix` lands in `packaging\out\`.
+   Run it once with `-Arch x64` and once with `-Arch arm64`. Each `.msix` lands in `packaging\out\<arch>\`.
 5. **Optional, test it locally first**: turn on Developer Mode (Settings → System → For developers), then run
    `Add-AppxPackage -Register .\packaging\out\layout\AppxManifest.xml`. Remove it afterwards with
    `Get-AppxPackage *LyricsOnBar* | Remove-AppxPackage`. Close the zip version first; only one copy can run.
@@ -41,8 +41,9 @@ What's already in place, what you still have to do yourself, and what to paste i
 > It works with Spotify and other music apps that use Windows' media controls, and optionally with YouTube and other browser music.
 > • Synced lyrics, one line at a time, with the next line below
 > • Lyrics in Hindi, Punjabi, Korean, Japanese, Russian and more can be shown in English letters
-> • Hover for a mini player: play/pause, skip, seek, and the lines around the current one
-> • Right-click for shuffle, repeat and sync adjustments
+> • Hover for a mini player with a big album cover: play/pause, shuffle, repeat, skip, seek, and the lines around the current one
+> • Sound waves that move with your music, in a colour you pick
+> • Pin the player to keep it floating anywhere on screen
 > • Light on your PC: no browser engine, near-zero CPU while playing
 > Lyrics are looked up from public lyric services for the song you're playing; Lyrics on Bar doesn't host any lyrics.
 

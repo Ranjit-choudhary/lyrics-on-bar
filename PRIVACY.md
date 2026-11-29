@@ -28,7 +28,7 @@ These services receive your IP address as part of any internet request, and thei
 
 ## Sound waves in the player
 
-While the player panel is open and music is playing, the app reads how loud each pitch range of your PC's sound output is, to make the sound-wave bars move. It only measures loudness, a few dozen numbers at a time, in memory; no audio is recorded, saved or sent anywhere, and the microphone is not used. It stops as soon as the panel closes or the music pauses.
+While the player panel is open and music is playing, the app reads how loud each pitch range of your PC's sound output is, to make the sound waves move. It only measures loudness, a few dozen numbers at a time, in memory; no audio is recorded, saved or sent anywhere, and the microphone is not used. It stops as soon as the panel closes or the music pauses.
 
 ## The "listen to the song" option
 
