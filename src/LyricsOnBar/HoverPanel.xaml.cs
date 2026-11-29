@@ -99,6 +99,16 @@ public partial class HoverPanel : Window
         var pill = anchor.ContentScreenRect();
         var width = self.Width;
         var height = self.Height;
+        if (!bar.IsHorizontal)
+        {
+            // Side taskbar: open beside the bar, bottom-aligned with it, on the desktop side.
+            var leftTaskbar = bar.TaskbarRect.Left <= bar.MonitorRect.Left;
+            var sx = leftTaskbar ? pill.Left - (int)(8 * bar.Scale) : pill.Right - width + (int)(8 * bar.Scale);
+            var sy = Math.Clamp(pill.Top - height + (int)(8 * bar.Scale), bar.MonitorRect.Top, bar.MonitorRect.Bottom - height);
+            Native.PlaceTopmost(_hwnd, sx, sy, width, height);
+            return;
+        }
+
         var x = Math.Clamp(pill.Left + (pill.Width - width) / 2, bar.MonitorRect.Left, bar.MonitorRect.Right - width);
         var topTaskbar = bar.TaskbarRect.Top <= bar.MonitorRect.Top;
         // The 12 DIP shadow margin overlaps the taskbar edge so the card itself touches it.

@@ -3,7 +3,7 @@
   Builds the Microsoft Store package (MSIX) for Lyrics on Bar.
 
 .DESCRIPTION
-  Publishes the app (self-contained, x64, precompiled), lays it out with Package.appxmanifest and the tile images,
+  Publishes the app (self-contained, x64 or arm64, precompiled), lays it out with Package.appxmanifest and the tile images,
   and packs it with makeappx from Microsoft's Windows SDK build tools (restored from NuGet).
   The Store signs the package itself, so the output is unsigned. Upload the .msix in Partner Center.
 
@@ -14,24 +14,27 @@
 param(
     [string]$IdentityName = "LyricsOnBar",
     [string]$Publisher = "CN=LyricsOnBarDev",
-    [string]$PublisherDisplayName = "Lyrics on Bar"
+    [string]$PublisherDisplayName = "Lyrics on Bar",
+    # x64 for Intel/AMD PCs, arm64 for Snapdragon (Copilot+) PCs. Upload both to Partner Center.
+    [ValidateSet("x64", "arm64")]
+    [string]$Arch = "x64"
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $here = $PSScriptRoot
-$out = Join-Path $here "out"
+$out = Join-Path $here "out\$Arch"
 $layout = Join-Path $out "layout"
 
 # 1. Version: the app's <Version> plus a fourth part of 0 (the Store requires the last part to be 0).
 [xml]$csproj = Get-Content (Join-Path $root "src\LyricsOnBar\LyricsOnBar.csproj")
 $version = ($csproj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
 $msixVersion = "$version.0"
-Write-Host "Lyrics on Bar $msixVersion"
+Write-Host "Lyrics on Bar $msixVersion ($Arch)"
 
 # 2. Publish into the package layout (a normal folder publish; the single-file exe is for the zip download).
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-dotnet publish (Join-Path $root "src\LyricsOnBar") -c Release -r win-x64 --self-contained `
+dotnet publish (Join-Path $root "src\LyricsOnBar") -c Release -r "win-$Arch" --self-contained `
     -p:PublishSingleFile=false -p:DebugType=none -o $layout
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
@@ -39,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 Copy-Item -Recurse (Join-Path $here "Images") (Join-Path $layout "Images")
 $manifest = [IO.File]::ReadAllText((Join-Path $here "Package.appxmanifest"))
 $manifest = $manifest.Replace("{{IdentityName}}", $IdentityName).Replace("{{Publisher}}", $Publisher).
-    Replace("{{PublisherDisplayName}}", $PublisherDisplayName).Replace("{{Version}}", $msixVersion)
+    Replace("{{PublisherDisplayName}}", $PublisherDisplayName).Replace("{{Version}}", $msixVersion).Replace("{{Arch}}", $Arch)
 [IO.File]::WriteAllText((Join-Path $layout "AppxManifest.xml"), $manifest, (New-Object Text.UTF8Encoding $false))
 
 # 4. makeappx from the Windows SDK build tools NuGet package.
@@ -59,7 +62,7 @@ if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed" }
 if ($LASTEXITCODE -ne 0) { throw "makepri new failed" }
 
 # 6. Pack.
-$msix = Join-Path $out "LyricsOnBar_$($msixVersion)_x64.msix"
+$msix = Join-Path $out "LyricsOnBar_$($msixVersion)_$Arch.msix"
 & $makeappx.FullName pack /d $layout /p $msix /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
 Write-Host "Package: $msix"

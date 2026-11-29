@@ -16,6 +16,12 @@ public partial class WidgetWindow : Window
 {
     private static readonly BitmapImage FallbackCover = LoadFallbackCover();
     private static readonly Brush ClearHitBrush = Freeze(new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)));
+    private bool _onDesktop;
+
+    /// <summary>On the taskbar the pill is see-through; beside a side taskbar it sits on the wallpaper, so it gets a solid background.</summary>
+    private Brush RestBrush() => _onDesktop
+        ? Freeze(new SolidColorBrush(IsTaskbarLight() ? Color.FromArgb(0xF0, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0xF0, 0x20, 0x20, 0x24)))
+        : ClearHitBrush;
     private IntPtr _hwnd;
     private TaskbarInfo? _bar;
     private string _shownMain = string.Empty;
@@ -49,7 +55,7 @@ public partial class WidgetWindow : Window
         };
         Root.MouseLeave += (_, _) =>
         {
-            Root.Background = ClearHitBrush;
+            Root.Background = RestBrush();
             _hovered = false;
             RenderSub();
             HoverEnded?.Invoke(this);
@@ -134,6 +140,18 @@ public partial class WidgetWindow : Window
         var s = SettingsStore.Current.LayoutFor(bar.DisplayId) ?? new DisplayLayout();
         var scale = bar.Scale;
         var tb = bar.TaskbarRect;
+        if (!bar.IsHorizontal)
+        {
+            PlaceBesideSideTaskbar(bar, s);
+            return;
+        }
+
+        if (_onDesktop)
+        {
+            _onDesktop = false;
+            if (!_hovered) Root.Background = RestBrush();
+        }
+
         var height = tb.Height;
         var width = (int)Math.Min(s.Width * scale, tb.Width * 0.6);
         var margin = (int)(8 * scale);
@@ -157,6 +175,31 @@ public partial class WidgetWindow : Window
             _ => HorizontalAlignment.Right
         };
         Native.PlaceTopmost(_hwnd, x, tb.Top, width, height);
+    }
+
+    /// <summary>
+    /// Windows 10 lets the taskbar sit on the left or right, too narrow for a lyric. Then the bar sits just beside
+    /// it, near the clock at the bottom, on the desktop side.
+    /// </summary>
+    private void PlaceBesideSideTaskbar(TaskbarInfo bar, DisplayLayout s)
+    {
+        var scale = bar.Scale;
+        var tb = bar.TaskbarRect;
+        var leftTaskbar = tb.Left <= bar.MonitorRect.Left;
+        var width = (int)Math.Min(s.Width * scale, bar.MonitorRect.Width * 0.5);
+        var height = (int)(46 * scale);
+        var gap = (int)(6 * scale);
+        var x = leftTaskbar ? tb.Right + gap : tb.Left - gap - width;
+        var bottom = bar.TrayRect is { } tray && tray.Top > tb.Top ? tray.Bottom : tb.Bottom;
+        var y = Math.Clamp(bottom - height - gap + (int)(s.Offset * scale), tb.Top, tb.Bottom - height);
+        Root.HorizontalAlignment = leftTaskbar ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        if (!_onDesktop)
+        {
+            _onDesktop = true;
+            if (!_hovered) Root.Background = RestBrush();
+        }
+
+        Native.PlaceTopmost(_hwnd, x, y, width, height);
     }
 
     public void BringToFront()

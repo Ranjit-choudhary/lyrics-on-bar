@@ -877,26 +877,21 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// The bar never takes focus, so Windows doesn't tell its menu about clicks elsewhere. Take focus when the menu
-    /// opens, and close it when the user clicks outside it or another window comes to the front.
+    /// The bar never takes focus, so Windows doesn't tell its menu about clicks elsewhere. Close it when the user
+    /// clicks anywhere outside it, or when another window comes to the front (Alt+Tab, Start).
     /// </summary>
     private void CloseWhenFocusLeaves(ContextMenu menu)
     {
-        var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) }; // only runs while the menu is open
         IntPtr popup = IntPtr.Zero;
         IntPtr startForeground = IntPtr.Zero;
         var buttonWasDown = true; // ignore the right-click that opened it
         menu.Opened += (_, _) =>
         {
-            if (PresentationSource.FromVisual(menu) is System.Windows.Interop.HwndSource source)
-            {
-                popup = source.Handle;
-                Native.SetForegroundWindow(popup);
-                menu.Focus();
-            }
-
-            // Windows may refuse to bring the menu forward; then only a *change* of front window means "focus left".
+            // Don't take focus: activating the menu's window makes WPF drop its mouse capture and close it at once.
+            if (PresentationSource.FromVisual(menu) is System.Windows.Interop.HwndSource source) popup = source.Handle;
             startForeground = Native.GetForegroundWindow();
+            buttonWasDown = Native.AnyMouseButtonDown(); // the click that opened it doesn't count
 
             watch.Start();
         };

@@ -72,8 +72,24 @@ public partial class PlayerCard : UserControl
         // Round the blurred backdrop to the card's corners.
         BackdropHost.SizeChanged += (_, e) =>
             BackdropHost.Clip = new RectangleGeometry(new Rect(e.NewSize), Card.CornerRadius.TopLeft - 1, Card.CornerRadius.TopLeft - 1);
-        Hero.MouseEnter += (_, _) => SetHeroHot(true);
-        Hero.MouseLeave += (_, _) => SetHeroHot(false);
+        Hero.MouseEnter += (_, _) => { if (!_touchShown) SetHeroHot(true); };
+        Hero.MouseLeave += (_, _) => { if (!_touchShown) SetHeroHot(false); };
+        // Touch screens and pens can't hover: a tap on the cover shows the controls for a few seconds.
+        Hero.PreviewStylusDown += (_, e) =>
+        {
+            var wasShown = _heroHot || _forceHot;
+            _touchShown = true;
+            SetHeroHot(true);
+            _touchHide.Stop();
+            _touchHide.Start();
+            if (!wasShown) e.Handled = true; // first tap only reveals; it doesn't press a button underneath
+        };
+        _touchHide.Tick += (_, _) =>
+        {
+            _touchHide.Stop();
+            _touchShown = false;
+            SetHeroHot(Hero.IsMouseOver && !IsTouchMouse());
+        };
         WireSeekBar();
         ApplyTheme();
         ApplyLayout(SettingsStore.Current);
@@ -131,6 +147,11 @@ public partial class PlayerCard : UserControl
     // ---------- Cover hover: controls fade in over the artwork ----------
     private bool _heroHot;
     private bool _forceHot;
+    private bool _touchShown;
+    private readonly System.Windows.Threading.DispatcherTimer _touchHide = new() { Interval = TimeSpan.FromSeconds(6) };
+
+    /// <summary>True when the "mouse" is really a finger or pen (Windows promotes touch to mouse messages).</summary>
+    private static bool IsTouchMouse() => Stylus.CurrentStylusDevice is not null;
 
     /// <summary>Keeps the controls shown regardless of the pointer (snapshots, keyboard users).</summary>
     public void ShowControls(bool always)

@@ -59,9 +59,9 @@ one website doesn't have the song. Lyrics on Bar:
 
 | | |
 |---|---|
-| Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
+| Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom, and on Windows 10 with a taskbar on the left or right (the bar then sits beside it, near the clock). |
 | Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | A mini player with a **big cover**; title on a gradient, controls appear when you point at it. Over a blurred copy of the cover: a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. **Pin it** to keep it open as a floating player. |
+| Hover panel | A mini player with a **big cover**; title on a gradient, controls appear when you point at it (on a touch screen, tap the cover). Over a blurred copy of the cover: a **seek bar** (click or drag), a big play/pause with **shuffle**, previous, next and **repeat**, optional sync buttons, and nearby lines (**click a line to jump there**). Player above or below the lyrics. **Pin it** to keep it open as a floating player. |
 | Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
 | Right-click | **Shuffle, previous, play/pause, next, repeat**, then open, sync nudge, second line, English letters on/off, search again, hide, exit |
 | Additional features | Off until you turn them on in Settings. **Like button for Spotify**: a heart in the panel that saves the song to your Liked Songs (one-time sign-in with your own Spotify developer app). |
@@ -76,13 +76,15 @@ one website doesn't have the song. Lyrics on Bar:
 
 ## Install
 
-1. Download `LyricsOnBar-win-x64.zip` from the [latest release](../../releases/latest).
+1. Download from the [latest release](../../releases/latest):
+   - `LyricsOnBar-win-x64.zip` for most PCs (Intel or AMD)
+   - `LyricsOnBar-win-arm64.zip` for ARM PCs (Snapdragon / Copilot+ PCs). Not sure? Settings → System → About → *System type*.
 2. Unzip anywhere (for example `C:\Apps\LyricsOnBar`) and run **LyricsOnBar.exe**. No installer, and no .NET needed.
 3. A desktop shortcut is created on first run. Play a song in Spotify.
 
 Windows SmartScreen may warn about an unsigned app; choose **More info → Run anyway**.
 
-Requires Windows 10 (19041) or Windows 11, x64.
+Requires Windows 10 (version 2004 or later) or Windows 11, on x64 or ARM64. Works with mouse, touch and pen.
 
 ## Build from source
 

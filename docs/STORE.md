@@ -6,7 +6,7 @@ What's already in place, what you still have to do yourself, and what to paste i
 
 | Store requirement | How the app meets it |
 |---|---|
-| Package format | MSIX built by `packaging/build-msix.ps1`: self-contained x64, `runFullTrust` desktop app, unsigned (the Store signs it) |
+| Package format | MSIX built by `packaging/build-msix.ps1` for x64 and arm64 (`-Arch arm64`): self-contained, `runFullTrust` desktop app, unsigned (the Store signs it) |
 | Start with Windows | Store build uses a `windows.startupTask` (off by default, user turns it on in Settings), not the registry Run key |
 | No self-updating | Store build skips the GitHub update check and hides the update buttons; updates come from the Store |
 | No changes outside the app without consent | Store build creates no desktop shortcut; the Start-menu entry comes from the package |

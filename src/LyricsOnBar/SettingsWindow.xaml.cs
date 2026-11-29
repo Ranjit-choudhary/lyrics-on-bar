@@ -220,7 +220,9 @@ public partial class SettingsWindow : Window
         {
             Text = display.Taskbar is null
                 ? "Windows isn't showing a taskbar on this display (Settings → Personalization → Taskbar → show on all displays)."
-                : $"Scale {display.Scale * 100:0}%  ·  {(display.Taskbar.TaskbarRect.Top <= display.Bounds.Top ? "taskbar at the top" : "taskbar at the bottom")}",
+                : $"Scale {display.Scale * 100:0}%  ·  {(!display.Taskbar.IsHorizontal
+                    ? (display.Taskbar.TaskbarRect.Left <= display.Bounds.Left ? "taskbar on the left" : "taskbar on the right")
+                    : display.Taskbar.TaskbarRect.Top <= display.Bounds.Top ? "taskbar at the top" : "taskbar at the bottom")}",
             Style = (Style)FindResource("RowHint")
         });
         header.Children.Add(title);
