@@ -109,7 +109,7 @@ public partial class WidgetWindow : Window
     public IntPtr Handle => _hwnd;
     public bool IsMouseInside => Root.IsMouseOver;
     /// <summary>Pointer is on the previous / next-song buttons: don't pop the player open over them.</summary>
-    public bool IsMouseOnButtons => Controls.IsVisible && Controls.IsMouseOver || PrevButton.IsVisible && PrevButton.IsMouseOver;
+    public bool IsMouseOnButtons => Controls.IsMouseOver;
     /// <summary>The visible pill, for placing the menu and hover panel against it.</summary>
     public FrameworkElement Pill => Root;
 
@@ -230,7 +230,8 @@ public partial class WidgetWindow : Window
         var fg = ForegroundForTaskbar();
         MainText.Foreground = fg;
         SubText.Foreground = fg;
-        Controls.Visibility = s.BarButtons ? Visibility.Visible : Visibility.Collapsed;
+        NextButton.Visibility = s.BarButtons ? Visibility.Visible : Visibility.Collapsed;
+        Controls.Visibility = s.BarButtons || s.BarPrevButton ? Visibility.Visible : Visibility.Collapsed; // no gap when both are off
         PrevButton.Visibility = s.BarPrevButton ? Visibility.Visible : Visibility.Collapsed;
         NextButton.Foreground = PrevButton.Foreground = fg;
         LineProgress.Fill = PlayerCard.Accent(WidgetWindow.IsTaskbarLight());

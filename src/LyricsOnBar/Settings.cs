@@ -74,7 +74,7 @@ public sealed class Settings
     public bool BarGestures { get; set; } = true;
     /// <summary>Next-song button to the right of the lyrics on the bar (off by default).</summary>
     public bool BarButtons { get; set; }
-    /// <summary>Previous-song button at the left end of the bar (off by default).</summary>
+    /// <summary>Previous-song button, just left of the next-song button (off by default).</summary>
     public bool BarPrevButton { get; set; }
 
     /// <summary>Open the player panel when the pointer rests on the bar. Off = only a click on the bar opens it.</summary>

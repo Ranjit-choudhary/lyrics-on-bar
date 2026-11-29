@@ -40,19 +40,15 @@
         <Grid VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <!-- Optional previous-song button at the left end (Settings > Appearance; off by default). -->
-            <Button x:Name="PrevButton" Style="{StaticResource BarButton}" Content="&#xE892;" ToolTip="Previous song"
-                    AutomationProperties.Name="Previous song" VerticalAlignment="Center" Margin="-2,0,4,0" Visibility="Collapsed" />
-            <Border x:Name="CoverHost" Grid.Column="1" Width="33" Height="33" CornerRadius="6" Margin="0,0,9,0" VerticalAlignment="Center">
+            <Border x:Name="CoverHost" Width="33" Height="33" CornerRadius="6" Margin="0,0,9,0" VerticalAlignment="Center">
                 <Border.Background>
                     <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill" />
                 </Border.Background>
             </Border>
-            <Grid Grid.Column="2" VerticalAlignment="Center">
+            <Grid Grid.Column="1" VerticalAlignment="Center">
                 <StackPanel x:Name="TextStack">
                     <StackPanel.RenderTransform>
                         <TranslateTransform x:Name="TextShift" />
@@ -68,9 +64,10 @@
                     <TextBlock x:Name="SubText" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.62" />
                 </StackPanel>
             </Grid>
-            <!-- Optional next-song button to the right of the lyrics (Settings > Appearance; off by default). -->
-            <StackPanel x:Name="Controls" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,-4,0" Visibility="Collapsed">
-                <Button x:Name="NextButton" Style="{StaticResource BarButton}" Content="&#xE893;" ToolTip="Next song" AutomationProperties.Name="Next song" />
+            <!-- Optional previous / next song buttons to the right of the lyrics (Settings > Appearance; each off by default). -->
+            <StackPanel x:Name="Controls" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,-4,0">
+                <Button x:Name="PrevButton" Style="{StaticResource BarButton}" Content="&#xE892;" ToolTip="Previous song" AutomationProperties.Name="Previous song" Visibility="Collapsed" />
+                <Button x:Name="NextButton" Style="{StaticResource BarButton}" Content="&#xE893;" ToolTip="Next song" AutomationProperties.Name="Next song" Visibility="Collapsed" />
             </StackPanel>
         </Grid>
     </Border>
