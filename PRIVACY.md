@@ -26,10 +26,6 @@ Lyrics on Bar is a Windows app that shows synced lyrics for the song you are pla
 
 These services receive your IP address as part of any internet request, and their own privacy policies apply. The app sends nothing that identifies you: no name, email, account, device ID or listening history (apart from the Spotify requests above, which Spotify links to the account you signed in with).
 
-## The wavy seek bar
-
-While the player panel is open and music is playing, the app reads how loud each pitch range of your PC's sound output is, to make the wavy seek bar move with the music. It only measures loudness, a few dozen numbers at a time, in memory; no audio is recorded, saved or sent anywhere, and the microphone is not used. It stops as soon as the panel closes or the music pauses.
-
 ## The "listen to the song" option
 
 This option is off by default. When you turn it on and a song has no lyrics anywhere, the app listens to your PC's sound output and turns the singing into text **on your PC**, with a speech model that runs locally. The audio is processed in memory a few seconds at a time and is never saved or sent anywhere. The app does not use your microphone.

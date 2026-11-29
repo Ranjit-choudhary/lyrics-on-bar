@@ -113,9 +113,6 @@ public partial class PlayerCard : UserControl
         Resources["AccentFill"] = _accent;
         ProgressBack.Background = new SolidColorBrush(_light ? Color.FromArgb(0x20, 0, 0, 0) : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF));
         ProgressFill.Background = _accent;
-        Wave.Played = _accent is SolidColorBrush solid ? solid.Color : Color.FromRgb(0x9D, 0x7B, 0xFA);
-        Wave.Unplayed = _light ? Color.FromArgb(0x40, 0, 0, 0) : Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF);
-        Wave.InvalidateVisual();
         var hairline = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
         LinesDivider.Background = hairline;
         HeroBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
@@ -374,9 +371,8 @@ public partial class PlayerCard : UserControl
         SeekArea.LostMouseCapture += (_, _) => { if (_dragging) Commit(_fraction); };
         SeekArea.SizeChanged += (_, _) => PlaceKnob();
         // The label is its own little window: close it with the panel.
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); SetAnimating(false); } };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); } };
         ProgressTrack.SizeChanged += (_, _) => PlaceFill();
-        Wave.FillSource = ProgressFill;
     }
 
     /// <summary>Shows the time for <paramref name="fraction"/> in a small label centred over that point of the bar.</summary>
@@ -409,7 +405,7 @@ public partial class PlayerCard : UserControl
 
     private void SetSeekHot(bool hot)
     {
-        Wave.Hot = hot;
+        ProgressTrack.Height = hot ? 6 : 4;
         Knob.Opacity = hot ? 1 : 0;
     }
 
@@ -425,7 +421,6 @@ public partial class PlayerCard : UserControl
     private void PlaceFill(bool glide = false)
     {
         var width = Math.Max(0, Math.Clamp(_fraction, 0, 1) * ProgressTrack.ActualWidth);
-        Wave.Fraction = Math.Clamp(_fraction, 0, 1);
         var knob = Math.Clamp(_fraction, 0, 1) * SeekArea.ActualWidth - Knob.Width / 2;
         if (glide)
         {
@@ -449,21 +444,10 @@ public partial class PlayerCard : UserControl
     /// <summary>Off in snapshots, so pictures show a still frame.</summary>
     public static bool AnimationsEnabled { get; set; } = true;
 
-    private bool _animating;
-
-    private void SetAnimating(bool on)
-    {
-        on &= AnimationsEnabled;
-        if (on == _animating) return;
-        _animating = on;
-        Wave.Running = on;
-    }
-
     public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,
         PlayerModes? modes = null, LikeState like = LikeState.Hidden)
     {
         if (playing is null) return;
-        SetAnimating(playing.IsPlaying && IsVisible);
         ApplyModes(modes);
         SetLike(like);
         var track = playing.Track;
@@ -522,6 +506,13 @@ public partial class PlayerCard : UserControl
         if (document is null || document.Lines.Count == 0)
         {
             LinesPanel.Children.Add(Line(searching ? "Looking for synced lyrics…" : "No synced lyrics found for this song.", 0.6, 12.5, false, null, null));
+            return;
+        }
+
+        if (document.IsPureMusic)
+        {
+            // Sources mark instrumentals with a note like "此歌曲为没有填词的纯音乐" (pure music, no lyrics); say it in English.
+            LinesPanel.Children.Add(Line("♪  Instrumental, no lyrics to show", 0.7, 12.5, false, null, null));
             return;
         }
 

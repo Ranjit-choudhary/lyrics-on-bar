@@ -255,17 +255,15 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <!-- Seek bar: drawn by the wave (played part waves with the music, the rest is flat); the hidden track below
-                         only measures and glides the playhead. Shows a knob on hover. -->
-                    <Grid x:Name="SeekArea" AutomationProperties.Name="Seek bar" Height="22" Background="Transparent" Cursor="Hand">
-                        <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center" Opacity="0">
+                    <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
+                    <Grid x:Name="SeekArea" AutomationProperties.Name="Seek bar" Height="18" Background="Transparent" Cursor="Hand">
+                        <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
                             <Border x:Name="ProgressBack" CornerRadius="3" />
                             <!-- Fill glides forward between updates. -->
                             <Border x:Name="ProgressFill" CornerRadius="3" HorizontalAlignment="Left" Width="0" />
                         </Grid>
-                        <local:SoundWave x:Name="Wave" />
                         <Canvas x:Name="KnobLayer" IsHitTestVisible="False">
-                            <Ellipse x:Name="Knob" Width="13" Height="13" Fill="White" Opacity="0" Canvas.Top="4.5">
+                            <Ellipse x:Name="Knob" Width="13" Height="13" Fill="White" Opacity="0" Canvas.Top="2.5">
                                 <Ellipse.Effect>
                                     <DropShadowEffect BlurRadius="5" ShadowDepth="0" Opacity="0.45" />
                                 </Ellipse.Effect>
