@@ -146,6 +146,40 @@
                 </StackPanel>
             </Border>
 
+            <!-- Spotify account (Like button) -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Spotify account" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Like button" />
+                            <TextBlock x:Name="SpotifyStatus" Style="{StaticResource RowHint}" />
+                        </StackPanel>
+                        <Button x:Name="SpotifyButton" Grid.Column="1" Content="Connect Spotify" Padding="14,6" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel x:Name="SpotifySetup" Margin="0,12,0,0">
+                        <TextBlock Style="{StaticResource RowHint}" TextWrapping="Wrap"
+                                   Text="Windows can't like songs, so the heart uses Spotify's own API with a free developer app of your own (Spotify requires the app's owner to have Premium). One-time setup:" />
+                        <TextBlock Style="{StaticResource RowHint}" TextWrapping="Wrap" Margin="0,6,0,0">
+                            <Run Text="1. Open the" />
+                            <Hyperlink x:Name="SpotifyDashboardLink">Spotify developer dashboard</Hyperlink>
+                            <Run Text="and click Create app (any name; tick Web API)." />
+                            <LineBreak />
+                            <Run Text="2. Redirect URI: " /><Run x:Name="RedirectRun" FontWeight="SemiBold" />
+                            <Hyperlink x:Name="CopyRedirectLink">copy</Hyperlink>
+                            <LineBreak />
+                            <Run Text="3. Paste the app's Client ID below and click Connect Spotify." />
+                        </TextBlock>
+                        <TextBox x:Name="SpotifyClientIdBox" Margin="0,8,0,0" Width="320" HorizontalAlignment="Left"
+                                 ToolTip="Client ID from your Spotify developer app" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Behaviour -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="Behaviour" />
             <Border Style="{StaticResource CardBorder}">

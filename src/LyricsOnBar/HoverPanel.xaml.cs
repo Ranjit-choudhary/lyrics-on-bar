@@ -61,6 +61,6 @@ public partial class HoverPanel : Window
     }
 
     public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,
-        PlayerModes? modes = null) =>
-        Card.Update(playing, document, currentIndex, lyricSource, offsetMs, searching, modes);
+        PlayerModes? modes = null, LikeState like = LikeState.Hidden) =>
+        Card.Update(playing, document, currentIndex, lyricSource, offsetMs, searching, modes, like);
 }

@@ -315,6 +315,7 @@ public partial class SettingsWindow : Window
         FullscreenBox.Click += (_, _) => Set(s => s.HideInFullscreen = FullscreenBox.IsChecked == true);
         AutoUpdateBox.Click += (_, _) => Set(s => s.CheckForUpdates = AutoUpdateBox.IsChecked == true);
         PrivacyButton.Click += (_, _) => OpenUrl("https://github.com/Ranjit-choudhary/lyrics-on-bar/blob/main/PRIVACY.md");
+        WireSpotify();
         if (SystemIntegration.IsPackaged)
         {
             // Store installs: the Store updates the app and the package gives it a Start-menu entry.
@@ -396,6 +397,58 @@ public partial class SettingsWindow : Window
             ModelProgress.Visibility = Visibility.Collapsed;
             UpdateRecognizeUi(SettingsStore.Current);
         }
+    }
+
+    // ---------- Spotify account ----------
+    private CancellationTokenSource? _spotifyCancel;
+
+    private void WireSpotify()
+    {
+        RedirectRun.Text = SpotifyAccount.RedirectUri;
+        SpotifyClientIdBox.Text = SettingsStore.Current.SpotifyClientId;
+        SpotifyDashboardLink.Click += (_, _) => OpenUrl("https://developer.spotify.com/dashboard");
+        CopyRedirectLink.Click += (_, _) => { try { Clipboard.SetText(SpotifyAccount.RedirectUri); } catch { } };
+        SpotifyClientIdBox.LostFocus += (_, _) => SaveClientId();
+        SpotifyButton.Click += async (_, _) =>
+        {
+            if (SpotifyAccount.IsConnected)
+            {
+                SpotifyAccount.Disconnect();
+                ShowSpotify(null);
+                return;
+            }
+
+            if (_spotifyCancel is not null)
+            {
+                _spotifyCancel.Cancel(); // second click while waiting: stop waiting
+                return;
+            }
+
+            SaveClientId();
+            _spotifyCancel = new CancellationTokenSource();
+            SpotifyButton.Content = "Cancel";
+            SpotifyStatus.Text = "Finish signing in to Spotify in your browser…";
+            var error = await SpotifyAccount.ConnectAsync(SpotifyClientIdBox.Text, _spotifyCancel.Token);
+            _spotifyCancel = null;
+            ShowSpotify(error);
+        };
+        ShowSpotify(null);
+    }
+
+    private void SaveClientId()
+    {
+        var id = SpotifyClientIdBox.Text.Trim();
+        if (id != SettingsStore.Current.SpotifyClientId) Set(s => s.SpotifyClientId = id);
+    }
+
+    private void ShowSpotify(string? error)
+    {
+        var connected = SpotifyAccount.IsConnected;
+        SpotifyButton.Content = connected ? "Disconnect" : "Connect Spotify";
+        SpotifySetup.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
+        SpotifyStatus.Text = error ?? (connected
+            ? "Connected. Hover the bar while Spotify plays and click the heart to add or remove the song from Liked Songs."
+            : "Not connected. The heart in the hover panel needs your Spotify account.");
     }
 
     private static void OpenUrl(string url)

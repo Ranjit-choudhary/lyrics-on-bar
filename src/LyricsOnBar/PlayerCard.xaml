@@ -123,6 +123,11 @@
                                 <Setter TargetName="Glyph" Property="Opacity" Value="1" />
                                 <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                             </Trigger>
+                            <!-- Liked: accent colour, no dot. -->
+                            <Trigger Property="Tag" Value="liked">
+                                <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="{DynamicResource AccentFill}" />
+                                <Setter TargetName="Glyph" Property="Opacity" Value="1" />
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverFill}" />
                                 <Setter TargetName="Glyph" Property="Opacity" Value="1" />
@@ -152,6 +157,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid Width="68" Height="68" Margin="0,0,14,0">
                     <!-- Shadow on its own shape so the artwork stays sharp. -->
@@ -171,7 +177,10 @@
                     <TextBlock x:Name="ArtistText" FontSize="13" Opacity="0.78" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                     <TextBlock x:Name="SourceText" FontSize="10.5" Opacity="0.5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                 </StackPanel>
-                <Button x:Name="SettingsButton" Grid.Column="2" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="6,-4,-6,0"
+                <!-- Like: Spotify only, needs the account connected in Settings. -->
+                <Button x:Name="LikeButton" Grid.Column="2" Style="{StaticResource ModeButton}" VerticalAlignment="Center" Margin="6,0,0,0"
+                        FontSize="17" Content="&#xEB51;" ToolTip="Like" AutomationProperties.Name="Like" Visibility="Collapsed" />
+                <Button x:Name="SettingsButton" Grid.Column="3" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="6,-4,-6,0"
                         Content="&#xE713;" ToolTip="Open Lyrics on Bar" AutomationProperties.Name="Open Lyrics on Bar" />
             </Grid>
 

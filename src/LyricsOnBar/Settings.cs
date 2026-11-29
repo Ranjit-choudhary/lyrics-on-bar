@@ -93,6 +93,8 @@ public sealed class Settings
     public bool CheckForUpdates { get; set; } = true;
     public DateTimeOffset LastUpdateCheck { get; set; }
     public bool CreatedDesktopShortcut { get; set; }
+    /// <summary>The user's own Spotify developer Client ID, for the Like button (sign-in tokens are stored separately, encrypted).</summary>
+    public string SpotifyClientId { get; set; } = string.Empty;
 
     /// <summary>Legacy v1.0 flag: false meant "keep Hindi in Devanagari".</summary>
     public bool? RomanizeHindi { get; set; }

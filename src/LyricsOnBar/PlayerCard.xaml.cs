@@ -7,6 +7,9 @@ using TaskbarLyrics.Core.Models;
 
 namespace LyricsOnBar;
 
+/// <summary>What the heart button shows.</summary>
+public enum LikeState { Hidden, NeedsAccount, Checking, Liked, NotLiked, Unavailable }
+
 /// <summary>
 /// The player card: one row of controls (transport, sync, settings), progress, track info and nearby lines.
 /// Hosted by the hover panel and, scaled down, by the settings preview.
@@ -48,6 +51,17 @@ public partial class PlayerCard : UserControl
         {
             if (_modes?.Shuffle is { } on) ApplyModes(_modes with { Shuffle = !on }, hold: true);
             Command?.Invoke("shuffle");
+        };
+        LikeButton.Click += (_, _) =>
+        {
+            switch (_like)
+            {
+                case LikeState.NeedsAccount: Command?.Invoke("spotify-connect"); break;
+                case LikeState.Liked or LikeState.NotLiked:
+                    SetLike(_like == LikeState.Liked ? LikeState.NotLiked : LikeState.Liked, hold: true);
+                    Command?.Invoke("like");
+                    break;
+            }
         };
         RepeatButton.Click += (_, _) =>
         {
@@ -98,6 +112,33 @@ public partial class PlayerCard : UserControl
         ControlsBlock.Margin = top ? new Thickness(0, 14, 0, 0) : new Thickness(0, 12, 0, 0);
         LinesDivider.Margin = top ? new Thickness(0, 14, 0, 8) : new Thickness(0, 12, 0, 8);
         SyncGroup.Visibility = s.ShowSyncControls ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------- Like ----------
+    private LikeState _like = LikeState.Hidden;
+    private DateTime _holdLikeUntil;
+
+    private void SetLike(LikeState like, bool hold = false)
+    {
+        if (hold) _holdLikeUntil = DateTime.UtcNow.AddMilliseconds(1500);
+        else if (DateTime.UtcNow < _holdLikeUntil) return;
+        if (like == _like && !hold) return;
+        _like = like;
+
+        LikeButton.Visibility = like == LikeState.Hidden ? Visibility.Collapsed : Visibility.Visible;
+        LikeButton.Content = like == LikeState.Liked ? "" : ""; // filled / outline heart
+        LikeButton.Tag = like == LikeState.Liked ? "liked" : null;
+        LikeButton.IsEnabled = like is LikeState.Liked or LikeState.NotLiked or LikeState.NeedsAccount;
+        LikeButton.Opacity = like == LikeState.NeedsAccount ? 0.55 : 1;
+        LikeButton.ToolTip = like switch
+        {
+            LikeState.Liked => "In your Liked Songs · click to remove",
+            LikeState.NotLiked => "Add to Liked Songs",
+            LikeState.NeedsAccount => "Connect your Spotify account in Settings to like songs",
+            LikeState.Checking => "Checking Liked Songs…",
+            _ => "Couldn't reach Spotify for this song"
+        };
+        System.Windows.Automation.AutomationProperties.SetName(LikeButton, like == LikeState.Liked ? "Remove from Liked Songs" : "Add to Liked Songs");
     }
 
     // ---------- Shuffle / repeat ----------
@@ -294,10 +335,11 @@ public partial class PlayerCard : UserControl
         Canvas.SetLeft(Knob, Math.Clamp(_fraction, 0, 1) * SeekArea.ActualWidth - Knob.Width / 2);
 
     public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching,
-        PlayerModes? modes = null)
+        PlayerModes? modes = null, LikeState like = LikeState.Hidden)
     {
         if (playing is null) return;
         ApplyModes(modes);
+        SetLike(like);
         var track = playing.Track;
         if (TitleText.Text != track.Title) TitleText.Text = track.Title;
         if (ArtistText.Text != track.Artist) ArtistText.Text = track.Artist;

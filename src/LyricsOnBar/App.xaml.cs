@@ -97,6 +97,7 @@ public partial class App : Application
         // The lyric engine (caches, sources) builds on a worker thread while WPF sets up windows here.
         var engineBuilding = Task.Run(() => new LyricEngine());
         _media = new MediaWatcher(Dispatcher);
+        SpotifyAccount.Changed += OnSpotifyChanged;
         _media.Changed += _ => OnMediaChanged();
         var mediaStarting = _media.StartAsync(); // connect to Windows' media sessions while the rest is set up
         StartupTrace.Mark("media start kicked");
@@ -514,7 +515,7 @@ public partial class App : Application
             if (_hover is { IsVisible: true })
             {
                 _hover.Update(playing, _engine.Document, _currentIndex, _engine.LyricSource,
-                    playing is null ? 0 : _engine.GetOffsetMs(playing.Track), _engine.IsSearching, _media?.Modes);
+                    playing is null ? 0 : _engine.GetOffsetMs(playing.Track), _engine.IsSearching, _media?.Modes, LikeFor(playing));
             }
 
             // Only run fast while music plays (or lyrics are being fetched); otherwise sleep.
@@ -687,13 +688,67 @@ public partial class App : Application
         }
 
         _hover.Update(_media.Current, _engine?.Document, _currentIndex, _engine?.LyricSource,
-            _engine?.GetOffsetMs(_media.Current.Track) ?? 0, _engine?.IsSearching == true, _media.Modes);
+            _engine?.GetOffsetMs(_media.Current.Track) ?? 0, _engine?.IsSearching == true, _media.Modes, LikeFor(_media.Current));
         _hover.ShowAbove(_hoverAnchor);
         // Size is known after first layout; place again so it hugs the taskbar.
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (_hoverAnchor is not null) _hover.ShowAbove(_hoverAnchor); });
         _hoverTimer?.Start();
         EnsureTicking();
     }
+
+    // ---------- Like (Spotify account, optional) ----------
+    private string? _likeKey;
+    private string? _likeUri;
+    private LikeState _likeState = LikeState.Hidden;
+
+    /// <summary>
+    /// Heart state for the hover panel. Only for Spotify; checks Liked Songs once per song, and only while the panel is open.
+    /// </summary>
+    private LikeState LikeFor(NowPlaying? playing)
+    {
+        if (playing is null || !playing.AppName.Contains("Spotify", StringComparison.OrdinalIgnoreCase)) return LikeState.Hidden;
+        if (!SpotifyAccount.IsConnected) return LikeState.NeedsAccount;
+        var key = playing.Track.Id;
+        if (key != _likeKey)
+        {
+            _likeKey = key;
+            _likeUri = null;
+            _likeState = LikeState.Checking;
+            _ = CheckLikeAsync(key, playing.Track.Title);
+        }
+
+        return _likeState;
+    }
+
+    private async Task CheckLikeAsync(string key, string title)
+    {
+        var uri = await SpotifyAccount.CurrentTrackUriAsync(key, title);
+        bool? liked = uri is null ? null : await SpotifyAccount.IsLikedAsync(uri);
+        if (key != _likeKey) return; // song changed meanwhile
+        _likeUri = uri;
+        _likeState = liked switch { true => LikeState.Liked, false => LikeState.NotLiked, _ => LikeState.Unavailable };
+        EnsureTicking();
+    }
+
+    private async Task ToggleLikeAsync()
+    {
+        if (_likeUri is not { } uri || _likeState is not (LikeState.Liked or LikeState.NotLiked)) return;
+        var key = _likeKey;
+        var want = _likeState == LikeState.NotLiked;
+        _likeState = want ? LikeState.Liked : LikeState.NotLiked;
+        if (!await SpotifyAccount.SetLikedAsync(uri, want) && key == _likeKey)
+        {
+            _likeState = want ? LikeState.NotLiked : LikeState.Liked; // put it back
+        }
+    }
+
+    /// <summary>Forget the cached heart state after connecting or disconnecting the account.</summary>
+    private void OnSpotifyChanged() => Dispatcher.BeginInvoke(() =>
+    {
+        _likeKey = null;
+        _likeState = LikeState.Hidden;
+        EnsureTicking();
+    });
 
     private async void OnHoverCommand(string command)
     {
@@ -729,6 +784,8 @@ public partial class App : Application
             case "later" when track is not null: await _engine.NudgeOffsetAsync(track, -250); break;
             case "resetoffset" when track is not null: await _engine.ResetOffsetAsync(track); break;
             case "settings": _hover?.Hide(); OpenSettings(); break;
+            case "spotify-connect": _hover?.Hide(); OpenSettings(); break;
+            case "like": await ToggleLikeAsync(); break;
         }
 
         EnsureTicking();

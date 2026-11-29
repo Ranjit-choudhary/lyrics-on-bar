@@ -14,7 +14,7 @@
 
 ## In use
 
-Hover the bar and a mini music player opens next to the taskbar: the song and cover, a seek bar, big play/pause with shuffle, previous, next and repeat, and the lyrics around the current line.
+Hover the bar and a mini music player opens next to the taskbar: the song and cover, a seek bar, big play/pause with shuffle, previous, next and repeat, a heart to like the song on Spotify (after connecting your account in Settings), and the lyrics around the current line.
 Click any line to jump the song there.
 
 <p align="center">
