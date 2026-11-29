@@ -33,7 +33,11 @@ $msixVersion = "$version.0"
 Write-Host "Lyrics on Bar $msixVersion ($Arch)"
 
 # 2. Publish into the package layout (a normal folder publish; the single-file exe is for the zip download).
-if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+# Antivirus or search indexing can hold a file for a moment; retry the cleanup a few times.
+for ($try = 1; Test-Path $out; $try++) {
+    try { Remove-Item -Recurse -Force $out -ErrorAction Stop }
+    catch { if ($try -ge 10) { throw }; Start-Sleep -Seconds 2 }
+}
 dotnet publish (Join-Path $root "src\LyricsOnBar") -c Release -r "win-$Arch" --self-contained `
     -p:PublishSingleFile=false -p:DebugType=none -o $layout
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
