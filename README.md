@@ -72,7 +72,7 @@ Right-click the lyrics for a short menu: music controls, lyric timing, what the 
 - **Fix the timing yourself**: lyrics a little early or late? Nudge them in a quarter-second step; it's remembered for that song.
 - **Six colours**: violet, rose, amber, emerald, sky, or one taken from each song's cover.
 - **Fits your setup**: taskbar at the top or bottom, several monitors, light or dark mode, touch screens.
-- **Handy shortcuts**: scroll over the lyrics to skip lines, middle-click to play / pause, **Ctrl + Alt + L** to hide. Want a **next-song button** right beside the lyrics? Turn it on in Settings → Appearance.
+- **Handy shortcuts**: scroll over the lyrics to skip lines, middle-click to play / pause, **Ctrl + Alt + L** to hide. Want **previous / next song buttons** on the bar? Turn either one on in Settings → Appearance.
 - **Spotify Like button** (optional): add the song to your Liked Songs from the player.
 - **Light on your PC**: opens in under a second and uses almost no CPU.
 - **Private**: no account, no ads, no tracking. Only the song's name and artist are used to look up lyrics.

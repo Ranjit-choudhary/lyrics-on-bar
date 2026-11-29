@@ -126,6 +126,7 @@ public partial class SettingsWindow : Window
             ProgressBox.IsChecked = s.LineProgressStrip;
             GesturesBox.IsChecked = s.BarGestures;
             BarButtonsBox.IsChecked = s.BarButtons;
+            BarPrevBox.IsChecked = s.BarPrevButton;
             HoverOpenBox.IsChecked = s.OpenPanelOnHover;
             HoverOpenHint.Text = s.OpenPanelOnHover
                 ? "Rest the pointer on the lyrics to see the player. You can also click the bar."
@@ -333,6 +334,7 @@ public partial class SettingsWindow : Window
         BottomOption.MouseLeftButtonUp += (_, _) => BottomRadio.IsChecked = true;
         SyncBox.Click += (_, _) => Set(s => s.ShowSyncControls = SyncBox.IsChecked == true);
         BarButtonsBox.Click += (_, _) => Set(s => s.BarButtons = BarButtonsBox.IsChecked == true);
+        BarPrevBox.Click += (_, _) => Set(s => s.BarPrevButton = BarPrevBox.IsChecked == true);
         HoverOpenBox.Click += (_, _) => Set(s => s.OpenPanelOnHover = HoverOpenBox.IsChecked == true);
         TitleMatchBox.Click += (_, _) => Set(s => s.TitleMatchFallback = TitleMatchBox.IsChecked == true);
         RecognizeBox.Click += (_, _) => Set(s => s.RecognizeVocals = RecognizeBox.IsChecked == true);

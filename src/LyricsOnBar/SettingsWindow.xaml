@@ -161,7 +161,11 @@
                                 <CheckBox x:Name="ProgressBox" Content="Line progress strip" Margin="0,0,24,6" />
                             </WrapPanel>
                             <CheckBox x:Name="GesturesBox" Content="Scroll over the bar to jump lines, middle-click to play / pause" Margin="0,4,0,0" />
-                            <CheckBox x:Name="BarButtonsBox" Content="Next-song button next to the lyrics" Margin="0,10,0,0" />
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Song buttons on the bar" Margin="0,14,0,4" />
+                            <WrapPanel>
+                                <CheckBox x:Name="BarPrevBox" Content="Previous song (left end)" Margin="0,0,24,6" />
+                                <CheckBox x:Name="BarButtonsBox" Content="Next song (right of the lyrics)" Margin="0,0,24,6" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
 

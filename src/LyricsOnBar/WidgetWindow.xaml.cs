@@ -94,6 +94,7 @@ public partial class WidgetWindow : Window
             Gesture?.Invoke(e.Delta > 0 ? "line-prev" : "line-next");
         };
         NextButton.Click += (_, _) => Gesture?.Invoke("next");
+        PrevButton.Click += (_, _) => Gesture?.Invoke("prev");
         ApplyStyle(SettingsStore.Current);
     }
 
@@ -107,8 +108,8 @@ public partial class WidgetWindow : Window
     public TaskbarInfo? Bar => _bar;
     public IntPtr Handle => _hwnd;
     public bool IsMouseInside => Root.IsMouseOver;
-    /// <summary>Pointer is on the next-song button: don't pop the player open over them.</summary>
-    public bool IsMouseOnButtons => Controls.IsVisible && Controls.IsMouseOver;
+    /// <summary>Pointer is on the previous / next-song buttons: don't pop the player open over them.</summary>
+    public bool IsMouseOnButtons => Controls.IsVisible && Controls.IsMouseOver || PrevButton.IsVisible && PrevButton.IsMouseOver;
     /// <summary>The visible pill, for placing the menu and hover panel against it.</summary>
     public FrameworkElement Pill => Root;
 
@@ -230,7 +231,8 @@ public partial class WidgetWindow : Window
         MainText.Foreground = fg;
         SubText.Foreground = fg;
         Controls.Visibility = s.BarButtons ? Visibility.Visible : Visibility.Collapsed;
-        NextButton.Foreground = fg;
+        PrevButton.Visibility = s.BarPrevButton ? Visibility.Visible : Visibility.Collapsed;
+        NextButton.Foreground = PrevButton.Foreground = fg;
         LineProgress.Fill = PlayerCard.Accent(WidgetWindow.IsTaskbarLight());
         _showProgress = s.LineProgressStrip;
         LineProgress.Visibility = _showProgress ? Visibility.Visible : Visibility.Collapsed;

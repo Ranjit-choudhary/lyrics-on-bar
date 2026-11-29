@@ -72,8 +72,10 @@ public sealed class Settings
     public bool LineProgressStrip { get; set; }
     /// <summary>Scroll over the bar to jump lines; middle-click to play/pause.</summary>
     public bool BarGestures { get; set; } = true;
-    /// <summary>A next-song button to the right of the lyrics on the bar (off by default).</summary>
+    /// <summary>Next-song button to the right of the lyrics on the bar (off by default).</summary>
     public bool BarButtons { get; set; }
+    /// <summary>Previous-song button at the left end of the bar (off by default).</summary>
+    public bool BarPrevButton { get; set; }
 
     /// <summary>Open the player panel when the pointer rests on the bar. Off = only a click on the bar opens it.</summary>
     public bool OpenPanelOnHover { get; set; } = true;
