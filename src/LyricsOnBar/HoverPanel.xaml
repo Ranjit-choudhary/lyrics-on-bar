@@ -7,7 +7,7 @@
         SizeToContent="WidthAndHeight" UseLayoutRounding="True">
     <Grid Margin="12">
         <!-- Shadow drawn by a separate empty shape so the effect never blurs the card's text. -->
-        <Border x:Name="ShadowShape" CornerRadius="12" Background="#FF101014">
+        <Border x:Name="ShadowShape" CornerRadius="18" Margin="1" Background="#FF101014">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="20" ShadowDepth="3" Opacity="0.38" />
             </Border.Effect>

@@ -19,6 +19,8 @@ public partial class HoverPanel : Window
             Native.MakeToolWindow(_hwnd);
         };
         Card.Command += c => Command?.Invoke(c);
+        // The shadow shape must have the card's exact corners, or its dark edges show at the corners.
+        ShadowShape.CornerRadius = Card.CornerRadius;
         // Lines wrap and the layout can change while open: stay glued to the taskbar.
         SizeChanged += (_, _) => { if (IsVisible && _anchor is not null) Place(_anchor); };
         PreviewMouseLeftButtonDown += (_, e) =>
