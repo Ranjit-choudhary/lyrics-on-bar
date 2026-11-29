@@ -5,9 +5,9 @@ using TaskbarLyrics.Core.Utilities;
 namespace LyricsOnBar;
 
 /// <summary>
-/// Live loudness per frequency band of whatever the PC is playing, for the sound-wave bars in the player.
+/// Live loudness per frequency band of whatever the PC is playing, for the wavy seek bar in the player.
 /// Listens to the speaker output (WASAPI loopback) only while a player is open and music plays; nothing is stored
-/// or sent anywhere. If the audio device can't be opened, <see cref="Available"/> stays false and the bars fall back
+/// or sent anywhere. If the audio device can't be opened, <see cref="Available"/> stays false and the wave falls back
 /// to a gentle made-up motion.
 /// </summary>
 internal static class AudioSpectrum

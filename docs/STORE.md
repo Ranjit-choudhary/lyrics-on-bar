@@ -42,7 +42,7 @@ What's already in place, what you still have to do yourself, and what to paste i
 > • Synced lyrics, one line at a time, with the next line below
 > • Lyrics in Hindi, Punjabi, Korean, Japanese, Russian and more can be shown in English letters
 > • Hover for a mini player with a big album cover: play/pause, shuffle, repeat, skip, seek, and the lines around the current one
-> • Sound waves that move with your music, in a colour you pick
+> • A wavy seek bar that moves with your music, in a colour you pick
 > • Pin the player to keep it floating anywhere on screen
 > • Light on your PC: no browser engine, near-zero CPU while playing
 > Lyrics are looked up from public lyric services for the song you're playing; Lyrics on Bar doesn't host any lyrics.

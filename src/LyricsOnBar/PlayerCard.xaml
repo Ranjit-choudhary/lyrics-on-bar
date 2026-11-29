@@ -254,19 +254,18 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <!-- Sound waves: bars that rise and fall with the music, coloured up to the playhead. -->
-                    <local:SoundWave x:Name="Wave" Height="28" Margin="0,0,0,-3" />
-                    <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
-                    <Grid x:Name="SeekArea" Grid.Row="1" AutomationProperties.Name="Seek bar" Height="18" Background="Transparent" Cursor="Hand">
-                        <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
+                    <!-- Seek bar: drawn by the wave (played part waves with the music, the rest is flat); the hidden track below
+                         only measures and glides the playhead. Shows a knob on hover. -->
+                    <Grid x:Name="SeekArea" AutomationProperties.Name="Seek bar" Height="22" Background="Transparent" Cursor="Hand">
+                        <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center" Opacity="0">
                             <Border x:Name="ProgressBack" CornerRadius="3" />
                             <!-- Fill glides forward between updates. -->
                             <Border x:Name="ProgressFill" CornerRadius="3" HorizontalAlignment="Left" Width="0" />
                         </Grid>
+                        <local:SoundWave x:Name="Wave" />
                         <Canvas x:Name="KnobLayer" IsHitTestVisible="False">
-                            <Ellipse x:Name="Knob" Width="13" Height="13" Fill="White" Opacity="0" Canvas.Top="2.5">
+                            <Ellipse x:Name="Knob" Width="13" Height="13" Fill="White" Opacity="0" Canvas.Top="4.5">
                                 <Ellipse.Effect>
                                     <DropShadowEffect BlurRadius="5" ShadowDepth="0" Opacity="0.45" />
                                 </Ellipse.Effect>
@@ -280,9 +279,9 @@
                             </Border>
                         </Popup>
                     </Grid>
-                    <TextBlock x:Name="ElapsedText" Grid.Row="2" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Left"
+                    <TextBlock x:Name="ElapsedText" Grid.Row="1" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Left"
                                Typography.NumeralAlignment="Tabular" Text="0:00" />
-                    <TextBlock x:Name="DurationText" Grid.Row="2" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Right"
+                    <TextBlock x:Name="DurationText" Grid.Row="1" FontSize="10.5" Opacity="0.65" HorizontalAlignment="Right"
                                Typography.NumeralAlignment="Tabular" Text="0:00" />
                 </Grid>
 

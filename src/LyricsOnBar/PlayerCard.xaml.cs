@@ -376,6 +376,7 @@ public partial class PlayerCard : UserControl
         // The label is its own little window: close it with the panel.
         IsVisibleChanged += (_, _) => { if (!IsVisible) { SeekTip.IsOpen = false; SetSeekHot(false); SetAnimating(false); } };
         ProgressTrack.SizeChanged += (_, _) => PlaceFill();
+        Wave.FillSource = ProgressFill;
     }
 
     /// <summary>Shows the time for <paramref name="fraction"/> in a small label centred over that point of the bar.</summary>
@@ -408,7 +409,7 @@ public partial class PlayerCard : UserControl
 
     private void SetSeekHot(bool hot)
     {
-        ProgressTrack.Height = hot ? 6 : 4;
+        Wave.Hot = hot;
         Knob.Opacity = hot ? 1 : 0;
     }
 
@@ -444,7 +445,7 @@ public partial class PlayerCard : UserControl
 
     private void PlaceKnob() => PlaceFill();
 
-    // ---------- Playing animation: sound waves ----------
+    // ---------- Playing animation: the wavy seek bar ----------
     /// <summary>Off in snapshots, so pictures show a still frame.</summary>
     public static bool AnimationsEnabled { get; set; } = true;
 
