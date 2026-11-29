@@ -52,13 +52,13 @@ one website doesn't have the song. Lyrics on Bar:
 |---|---|
 | Taskbar bar | Album art, current line, next line or English meaning, and a thin strip that fills as the line is sung. Only as wide as the lyric needs. Works with taskbars at the top or bottom. |
 | Multiple displays | Every monitor is detected by name. Turn the bar on per display, each with its own side (left / center / right), fine-tune offset and maximum width. |
-| Hover panel | One row of controls (previous, play/pause, next, sync, settings), progress, cover, nearby lines (**click a line to jump there**). Controls on top or bottom; sync buttons can be hidden. |
+| Hover panel | One row of controls (previous, play/pause, next, sync, settings), a **seek bar** (click or drag), cover with a wash of the album's colour, nearby lines (**click a line to jump there**). Controls on top or bottom; sync buttons can be hidden. |
 | Bar gestures | **Scroll** over the bar to jump to the previous / next line, **middle-click** to play / pause |
-| Right-click | Open, sync nudge, second line, English letters on/off, search again, hide, exit |
+| Right-click | **Shuffle, previous, play/pause, next, repeat**, then open, sync nudge, second line, English letters on/off, search again, hide, exit |
 | Lyric fallbacks | Title-only match for covers; **optional on-device recognition** (Whisper, 57 MB model downloaded only if you turn it on) for songs no service has |
 | Offline romanization | Hindi, Marathi, Punjabi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Korean, Russian and Japanese kana work without internet |
 | Hotkey | **Ctrl + Alt + L** hides or shows the lyrics |
-| Polish | Dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check |
+| Polish | Dims when paused, hides over fullscreen games, follows light/dark mode and your font choice, compact single-line mode, starts with Windows, one instance only, update check, appears in under a second |
 
 <p align="center">
   <img src="docs/settings.png" width="520" alt="Settings">
@@ -80,7 +80,7 @@ Requires Windows 10 (19041) or Windows 11, x64.
 git clone https://github.com/Ranjit-choudhary/lyrics-on-bar.git
 cd lyrics-on-bar
 dotnet test tests/TaskbarLyrics.Core.Tests
-dotnet publish src/LyricsOnBar -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
+dotnet publish src/LyricsOnBar -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o dist
 ```
 
 Needs the .NET 10 SDK. `LyricsOnBar.exe --snapshot <folder>` renders the panel, bar, menu and settings to PNGs
@@ -93,7 +93,15 @@ without showing any window, which is handy for checking UI changes.
 - **Romanization:** rule-based for phonetic scripts. Japanese kanji, Chinese and Urdu go through Google Translate's free web endpoint with caching and back-off.
 - **Listening fallback (opt-in):** system audio is captured with WASAPI loopback and transcribed on the device by [whisper.cpp](https://github.com/ggerganov/whisper.cpp) through [Whisper.net](https://github.com/sandrohanea/whisper.net). It only runs while a song has no lyrics anywhere; audio never leaves the PC. Words appear a few seconds after they're sung.
 
-Settings live in `%AppData%\LyricsOnBar\settings.json`.
+Settings live in `%AppData%\LyricsOnBar\settings.json`; logs in `%LocalAppData%\LyricsOnBar\Logs`.
+
+## Privacy
+
+No accounts, ads, analytics or telemetry. Only the song's title, artist, album and length go to the lyric services. See [PRIVACY.md](PRIVACY.md).
+
+## Microsoft Store
+
+`packaging/build-msix.ps1` builds the Store package (MSIX). [docs/STORE.md](docs/STORE.md) lists what the Store requires, what's done, and the submission steps.
 
 ## Licence
 

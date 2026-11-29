@@ -72,6 +72,7 @@ public partial class PlayerCard : UserControl
         SeekTipBox.Background = new SolidColorBrush(_light ? Color.FromRgb(0xFF, 0xFF, 0xFF) : Color.FromRgb(0x2C, 0x2C, 0x33));
         SeekTipBox.BorderBrush = Card.BorderBrush;
         SeekTipText.Foreground = Foreground;
+        PaintTint();
         _shownIndex = int.MinValue;
         if (_shownDocument is not null) RenderLines(_shownDocument, _lastIndex, false);
     }
@@ -91,6 +92,79 @@ public partial class PlayerCard : UserControl
     }
 
     private int _lastIndex = -1;
+
+    // ---------- Album tint ----------
+    private Color? _tintColor;
+
+    private void ApplyTint(BitmapSource cover)
+    {
+        _tintColor = DominantColor(cover);
+        PaintTint();
+    }
+
+    private void PaintTint()
+    {
+        if (_tintColor is not { } c)
+        {
+            Tint.Background = null;
+            return;
+        }
+
+        var top = Color.FromArgb(_light ? (byte)0x40 : (byte)0x70, c.R, c.G, c.B);
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+            GradientStops =
+            {
+                new GradientStop(top, 0),
+                new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 0.85)
+            }
+        };
+        brush.Freeze();
+        Tint.Background = brush;
+    }
+
+    /// <summary>
+    /// The cover's most vivid typical colour: averaged over an 8×8 thumbnail, weighting saturated pixels so a
+    /// colourful subject wins over a grey background. A few dozen pixels, so it costs nothing.
+    /// </summary>
+    internal static Color? DominantColor(BitmapSource source)
+    {
+        try
+        {
+            var small = new TransformedBitmap(source, new ScaleTransform(8.0 / source.PixelWidth, 8.0 / source.PixelHeight));
+            var bgra = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight;
+            var pixels = new byte[w * h * 4];
+            bgra.CopyPixels(pixels, w * 4, 0);
+            double r = 0, g = 0, b = 0, total = 0;
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                int pb = pixels[i], pg = pixels[i + 1], pr = pixels[i + 2];
+                var max = Math.Max(pr, Math.Max(pg, pb));
+                var min = Math.Min(pr, Math.Min(pg, pb));
+                var weight = 0.15 + (max - min) / 255.0 * (max / 255.0) * 3; // vivid and not too dark
+                r += pr * weight; g += pg * weight; b += pb * weight; total += weight;
+            }
+
+            if (total <= 0) return null;
+            // Lift very dark results so the wash is visible on a dark card.
+            var (cr, cg, cb) = (r / total, g / total, b / total);
+            var peak = Math.Max(cr, Math.Max(cg, cb));
+            if (peak < 140 && peak > 0)
+            {
+                var k = 140 / peak;
+                (cr, cg, cb) = (cr * k, cg * k, cb * k);
+            }
+
+            return Color.FromRgb((byte)Math.Min(255, cr), (byte)Math.Min(255, cg), (byte)Math.Min(255, cb));
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     // ---------- Seek bar ----------
     private TimeSpan _duration;
@@ -194,6 +268,7 @@ public partial class PlayerCard : UserControl
             _coverSet = true;
             _shownCover = playing.Cover;
             Cover.ImageSource = playing.Cover ?? FallbackCover.Value;
+            ApplyTint(playing.Cover ?? FallbackCover.Value);
         }
 
         var glyph = playing.IsPlaying ? "\uE769" : "\uE768"; // Segoe Fluent: pause / play
@@ -243,7 +318,10 @@ public partial class PlayerCard : UserControl
             var line = document.Lines[i];
             var isCurrent = i == currentIndex;
             var text = string.IsNullOrWhiteSpace(line.Text) ? "♪" : line.Text;
-            LinesPanel.Children.Add(Line(text, isCurrent ? 1 : 0.5, isCurrent ? 14.5 : 12.5, isCurrent, line.Translation, line.Timestamp));
+            // Fade with distance from the current line.
+            var distance = Math.Abs(i - currentIndex);
+            var opacity = isCurrent ? 1 : distance == 1 ? 0.62 : 0.38;
+            LinesPanel.Children.Add(Line(text, opacity, isCurrent ? 14.5 : 12.5, isCurrent, line.Translation, line.Timestamp));
         }
     }
 

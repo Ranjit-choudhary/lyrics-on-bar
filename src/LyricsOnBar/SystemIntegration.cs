@@ -11,8 +11,49 @@ internal static class SystemIntegration
 
     public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "LyricsOnBar.exe");
 
+    /// <summary>
+    /// True when installed from an MSIX package (Microsoft Store). Packaged apps start with Windows through a
+    /// StartupTask, get updates from the Store, and get their Start-menu entry from the package.
+    /// </summary>
+    public static bool IsPackaged => PackagedLazy.Value;
+
+    private static readonly Lazy<bool> PackagedLazy = new(() =>
+    {
+        try
+        {
+            return Windows.ApplicationModel.Package.Current?.Id is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    });
+
+    /// <summary>Matches the StartupTask's TaskId in Package.appxmanifest.</summary>
+    private const string StartupTaskId = "LyricsOnBarStartup";
+
+    private static async Task SetPackagedStartupAsync(bool enabled)
+    {
+        try
+        {
+            var task = await Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId);
+            if (enabled && task.State == Windows.ApplicationModel.StartupTaskState.Disabled) await task.RequestEnableAsync();
+            else if (!enabled && task.State == Windows.ApplicationModel.StartupTaskState.Enabled) task.Disable();
+            // DisabledByUser / DisabledByPolicy: only the user can turn it back on (Task Manager → Startup apps).
+        }
+        catch
+        {
+        }
+    }
+
     public static void SetStartWithWindows(bool enabled)
     {
+        if (IsPackaged)
+        {
+            _ = SetPackagedStartupAsync(enabled);
+            return;
+        }
+
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
@@ -63,6 +104,7 @@ internal static class SystemIntegration
     /// <summary>If the desktop shortcut exists but points at an old copy of the app, point it here.</summary>
     public static void RepairDesktopShortcut()
     {
+        if (IsPackaged) return; // the package provides the Start-menu entry
         try
         {
             if (!File.Exists(DesktopShortcutPath)) return;
@@ -80,6 +122,7 @@ internal static class SystemIntegration
 
     public static bool CreateDesktopShortcut()
     {
+        if (IsPackaged) return false;
         try
         {
             var shellType = Type.GetTypeFromProgID("WScript.Shell");

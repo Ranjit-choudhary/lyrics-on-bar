@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX manifest for the Microsoft Store build. build-msix.ps1 fills in the {{…}} values.
+  Before submitting, replace the Identity Name / Publisher and PublisherDisplayName with the values Partner Center
+  shows under Product identity (build-msix.ps1 -IdentityName -Publisher -PublisherDisplayName).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 desktop rescap">
+
+  <Identity Name="{{IdentityName}}" Publisher="{{Publisher}}" Version="{{Version}}" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Lyrics on Bar</DisplayName>
+    <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+    <Description>Synced, readable lyrics in your Windows taskbar.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="LyricsOnBar" Executable="LyricsOnBar.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Lyrics on Bar"
+        Description="Synced, readable lyrics in your Windows taskbar."
+        BackgroundColor="transparent"
+        Square150x150Logo="Images\Square150x150Logo.png"
+        Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" Square71x71Logo="Images\SmallTile.png" ShortName="Lyrics on Bar" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- "Start Lyrics on Bar when Windows starts" (off until the user turns it on in Settings). -->
+        <desktop:Extension Category="windows.startupTask" Executable="LyricsOnBar.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="LyricsOnBarStartup" Enabled="false" DisplayName="Lyrics on Bar" />
+        </desktop:Extension>
+        <!-- Lets people type "lyricsonbar" in Run or a terminal. -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="LyricsOnBar.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="lyricsonbar.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <!-- Required for every desktop (Win32) app in the Store. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -1,0 +1,9 @@
+<!-- Restores Microsoft's MSIX tools (makeappx, signtool) from NuGet; nothing is built. Used by build-msix.ps1. -->
+<Project Sdk="Microsoft.Build.NoTargets/3.7.56">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" GeneratePathProperty="true" />
+  </ItemGroup>
+</Project>

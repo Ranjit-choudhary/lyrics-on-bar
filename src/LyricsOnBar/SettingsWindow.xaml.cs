@@ -314,6 +314,16 @@ public partial class SettingsWindow : Window
         PausedBox.Click += (_, _) => Set(s => s.HideWhenPaused = PausedBox.IsChecked == true);
         FullscreenBox.Click += (_, _) => Set(s => s.HideInFullscreen = FullscreenBox.IsChecked == true);
         AutoUpdateBox.Click += (_, _) => Set(s => s.CheckForUpdates = AutoUpdateBox.IsChecked == true);
+        PrivacyButton.Click += (_, _) => OpenUrl("https://github.com/Ranjit-choudhary/lyrics-on-bar/blob/main/PRIVACY.md");
+        if (SystemIntegration.IsPackaged)
+        {
+            // Store installs: the Store updates the app and the package gives it a Start-menu entry.
+            UpdateButton.Visibility = Visibility.Collapsed;
+            AutoUpdateBox.Visibility = Visibility.Collapsed;
+            ShortcutButton.Visibility = Visibility.Collapsed;
+            UpdateText.Text = "Updates arrive through Microsoft Store.";
+        }
+
         ShortcutButton.Click += (_, _) =>
         {
             var ok = SystemIntegration.CreateDesktopShortcut();

@@ -6,3 +6,5 @@ publish/
 *.user
 *.suo
 TestResults/
+packaging/out/
+*.msix

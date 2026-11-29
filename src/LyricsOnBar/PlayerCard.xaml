@@ -95,8 +95,11 @@
         </Style>
     </UserControl.Resources>
 
-    <Border x:Name="Card" CornerRadius="14" BorderThickness="1" Padding="16,14" Width="324">
-        <DockPanel x:Name="Layout" LastChildFill="True">
+    <Border x:Name="Card" CornerRadius="14" BorderThickness="1" Width="324">
+      <Grid>
+        <!-- Soft wash of the album's colour from the top; changes with each song. -->
+        <Border x:Name="Tint" CornerRadius="13" IsHitTestVisible="False" />
+        <DockPanel x:Name="Layout" LastChildFill="True" Margin="16,14">
 
             <!-- Controls: one line -->
             <StackPanel x:Name="ControlsBlock" DockPanel.Dock="Top">
@@ -108,21 +111,21 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="PrevButton" Style="{StaticResource RoundButton}" Content="&#xE892;" ToolTip="Previous" />
-                        <Button x:Name="PlayButton" Style="{StaticResource PlayButtonStyle}" Content="&#xE768;" ToolTip="Play / pause" Margin="4,0" />
-                        <Button x:Name="NextButton" Style="{StaticResource RoundButton}" Content="&#xE893;" ToolTip="Next" />
+                        <Button x:Name="PrevButton" Style="{StaticResource RoundButton}" Content="&#xE892;" ToolTip="Previous" AutomationProperties.Name="Previous" />
+                        <Button x:Name="PlayButton" Style="{StaticResource PlayButtonStyle}" Content="&#xE768;" ToolTip="Play / pause" AutomationProperties.Name="Play / pause" Margin="4,0" />
+                        <Button x:Name="NextButton" Style="{StaticResource RoundButton}" Content="&#xE893;" ToolTip="Next" AutomationProperties.Name="Next" />
                     </StackPanel>
                     <Border x:Name="SyncGroup" Grid.Column="2" CornerRadius="14" Background="{DynamicResource SubtleFill}"
                             VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Sync for this song: lyrics late → −, early → +">
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="EarlierButton" Style="{StaticResource SmallButton}" Content="&#xE738;" ToolTip="Lyrics late? Show them 0.25 s earlier" />
+                            <Button x:Name="EarlierButton" Style="{StaticResource SmallButton}" Content="&#xE738;" ToolTip="Lyrics late? Show them 0.25 s earlier" AutomationProperties.Name="Lyrics late? Show them 0.25 s earlier" />
                             <TextBlock x:Name="OffsetText" FontSize="11.5" VerticalAlignment="Center" MinWidth="40" TextAlignment="Center"
                                        ToolTip="Sync for this song · click to reset" Cursor="Hand" Text="0.00 s" />
-                            <Button x:Name="LaterButton" Style="{StaticResource SmallButton}" Content="&#xE710;" ToolTip="Lyrics early? Show them 0.25 s later" />
+                            <Button x:Name="LaterButton" Style="{StaticResource SmallButton}" Content="&#xE710;" ToolTip="Lyrics early? Show them 0.25 s later" AutomationProperties.Name="Lyrics early? Show them 0.25 s later" />
                         </StackPanel>
                     </Border>
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="SettingsButton" Style="{StaticResource SmallButton}" Content="&#xE713;" ToolTip="Open Lyrics on Bar" />
+                        <Button x:Name="SettingsButton" Style="{StaticResource SmallButton}" Content="&#xE713;" ToolTip="Open Lyrics on Bar" AutomationProperties.Name="Open Lyrics on Bar" />
                     </StackPanel>
                 </Grid>
 
@@ -135,7 +138,7 @@
                     <TextBlock x:Name="ElapsedText" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
                                Typography.NumeralAlignment="Tabular" Text="0:00" />
                     <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
-                    <Grid x:Name="SeekArea" Grid.Column="1" Height="18" Margin="8,0" Background="Transparent" Cursor="Hand">
+                    <Grid x:Name="SeekArea" Grid.Column="1" AutomationProperties.Name="Seek bar" Height="18" Margin="8,0" Background="Transparent" Cursor="Hand">
                         <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="0*" />
@@ -171,14 +174,22 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="CoverFrame" Width="50" Height="50" CornerRadius="10" Margin="0,0,12,0" BorderThickness="1">
-                        <Border.Background>
-                            <ImageBrush x:Name="Cover" Stretch="UniformToFill" />
-                        </Border.Background>
-                    </Border>
+                    <Grid Width="56" Height="56" Margin="0,0,13,0">
+                        <!-- Shadow on its own shape so the artwork stays sharp. -->
+                        <Border CornerRadius="10" Background="Black" Opacity="0.55">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.5" />
+                            </Border.Effect>
+                        </Border>
+                        <Border x:Name="CoverFrame" CornerRadius="10" BorderThickness="1">
+                            <Border.Background>
+                                <ImageBrush x:Name="Cover" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="TitleText" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="ArtistText" FontSize="12" Opacity="0.75" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                        <TextBlock x:Name="TitleText" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ArtistText" FontSize="12.5" Opacity="0.78" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                         <TextBlock x:Name="SourceText" FontSize="10.5" Opacity="0.5" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
@@ -186,5 +197,6 @@
                 <StackPanel x:Name="LinesPanel" />
             </StackPanel>
         </DockPanel>
+      </Grid>
     </Border>
 </UserControl>

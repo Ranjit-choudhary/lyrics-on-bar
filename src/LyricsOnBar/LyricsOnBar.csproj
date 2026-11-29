@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\LyricsOnBar.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>Lyrics on Bar</Product>
-    <Version>1.2.5</Version>
+    <Version>1.3.0</Version>
     <Description>Synced, readable lyrics in your Windows taskbar.</Description>
     <InvariantGlobalization>false</InvariantGlobalization>
     <TieredPGO>false</TieredPGO>
@@ -45,6 +45,16 @@
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!-- Startup: precompile to native code (no JIT at launch). The Windows API projection is huge and only a few
+       of its calls are used, so it stays IL to keep the download small. -->
+  <PropertyGroup>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
   </ItemGroup>
 
   <ItemGroup>

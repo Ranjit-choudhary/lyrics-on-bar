@@ -31,6 +31,9 @@ public sealed record NowPlaying(
     }
 }
 
+/// <summary>Shuffle on/off and repeat mode; null where the player doesn't support that control.</summary>
+public sealed record PlayerModes(bool? Shuffle, Windows.Media.MediaPlaybackAutoRepeatMode? Repeat);
+
 /// <summary>
 /// Event-driven watcher over Windows' media sessions (the same source the volume flyout uses).
 /// Prefers Spotify, then other music apps, then browsers (YouTube). No polling of the player.
@@ -85,6 +88,43 @@ public sealed class MediaWatcher : IDisposable
     public async Task TogglePlayPauseAsync() { if (_session is { } s) await s.TryTogglePlayPauseAsync(); }
     public async Task NextAsync() { if (_session is { } s) await s.TrySkipNextAsync(); }
     public async Task PreviousAsync() { if (_session is { } s) await s.TrySkipPreviousAsync(); }
+
+    /// <summary>Shuffle / repeat state of the current player, or null when it doesn't report them.</summary>
+    public PlayerModes? Modes
+    {
+        get
+        {
+            try
+            {
+                if (_session?.GetPlaybackInfo() is not { } info) return null;
+                return new PlayerModes(
+                    info.Controls.IsShuffleEnabled ? info.IsShuffleActive == true : null,
+                    info.Controls.IsRepeatEnabled ? info.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None : null);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+    }
+
+    public async Task ToggleShuffleAsync()
+    {
+        if (_session is { } s && Modes?.Shuffle is { } on) await s.TryChangeShuffleActiveAsync(!on);
+    }
+
+    /// <summary>Off → repeat all → repeat one → off, like the players' own button.</summary>
+    public async Task CycleRepeatAsync()
+    {
+        if (_session is not { } s || Modes?.Repeat is not { } mode) return;
+        var next = mode switch
+        {
+            Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+            Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+            _ => Windows.Media.MediaPlaybackAutoRepeatMode.None
+        };
+        await s.TryChangeAutoRepeatModeAsync(next);
+    }
 
     public async Task SeekAsync(TimeSpan position)
     {

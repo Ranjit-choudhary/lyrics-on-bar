@@ -71,6 +71,7 @@ public partial class App : Application
             return;
         }
 
+        StartupTrace.Mark("OnStartup");
         _instanceMutex = new Mutex(true, InstanceName, out var isFirst);
         if (!isFirst)
         {
@@ -85,28 +86,23 @@ public partial class App : Application
 #pragma warning restore WPF0001
         base.OnStartup(e);
 
+        StartupTrace.Mark("theme + base");
         _activateSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateName);
         ThreadPool.RegisterWaitForSingleObject(_activateSignal, (_, _) => Dispatcher.BeginInvoke(OpenSettings), null, -1, false);
 
+        // Only what the bar needs to appear runs now; tray icon (loads WinForms), shortcut and autostart
+        // upkeep, and the update check wait until the first lyric is on screen.
         SystemIntegration.MigrateFromOldName();
-        if (!SettingsStore.Current.CreatedDesktopShortcut)
-        {
-            SystemIntegration.CreateDesktopShortcut();
-            SettingsStore.Update(s => s.CreatedDesktopShortcut = true);
-        }
-        else
-        {
-            SystemIntegration.RepairDesktopShortcut();
-        }
-
-        if (SettingsStore.Current.StartWithWindows) SystemIntegration.SetStartWithWindows(true);
-
-        CreateTray();
-        CreateMessageWindow();
-        _engine = new LyricEngine();
+        StartupTrace.Mark("migrate");
+        // The lyric engine (caches, sources) builds on a worker thread while WPF sets up windows here.
+        var engineBuilding = Task.Run(() => new LyricEngine());
         _media = new MediaWatcher(Dispatcher);
         _media.Changed += _ => OnMediaChanged();
-
+        var mediaStarting = _media.StartAsync(); // connect to Windows' media sessions while the rest is set up
+        StartupTrace.Mark("media start kicked");
+        CreateMessageWindow();
+        StartupTrace.Mark("msg window");
+        StartupTrace.Mark("engine + media");
         _tick = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(100) };
         _tick.Tick += async (_, _) => await TickAsync();
         _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
@@ -129,11 +125,39 @@ public partial class App : Application
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => RefreshLayout(force: true));
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(ApplyStyleEverywhere);
 
+        StartupTrace.Mark("timers + hooks");
         RefreshLayout(force: true);
-        await _media.StartAsync();
-
+        StartupTrace.Mark("layout");
+        _engine = await engineBuilding;
+        StartupTrace.Mark("engine ready");
+        await mediaStarting;
+        StartupTrace.Mark("media started");
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, FinishStartup);
         if (!e.Args.Contains("--startup") && !e.Args.Contains("--background")) OpenSettingsIfFirstRun();
-        _ = CheckForUpdatesAsync(silent: true);
+    }
+
+    /// <summary>Startup work the bar doesn't need to show its first lyric.</summary>
+    private void FinishStartup()
+    {
+        CreateTray();
+        StartupTrace.Mark("tray");
+        if (SystemIntegration.IsPackaged)
+        {
+            // Store install: Start-menu entry comes with the package; no desktop shortcut without asking.
+        }
+        else if (!SettingsStore.Current.CreatedDesktopShortcut)
+        {
+            SystemIntegration.CreateDesktopShortcut();
+            SettingsStore.Update(s => s.CreatedDesktopShortcut = true);
+        }
+        else
+        {
+            SystemIntegration.RepairDesktopShortcut();
+        }
+
+        if (SettingsStore.Current.StartWithWindows) SystemIntegration.SetStartWithWindows(true);
+        StartupTrace.Mark("shortcut + autostart");
+        if (!SystemIntegration.IsPackaged) _ = CheckForUpdatesAsync(silent: true); // the Store updates packaged installs
     }
 
     private void OpenSettingsIfFirstRun()
@@ -478,6 +502,7 @@ public partial class App : Application
             {
                 _lastView = view;
                 foreach (var widget in _widgets.Values) widget.Show(view);
+                if (view is not null) StartupTrace.Mark("first view shown");
             }
 
             if (view is { IsStatus: false } && playing is not null)
@@ -728,6 +753,12 @@ public partial class App : Application
         var menu = new ContextMenu { Style = (Style)FindResource("FlatMenu") };
         ApplyMenuTheme(menu.Resources);
 
+        if (_media is null || _media.Current is not null)
+        {
+            menu.Items.Add(PlayerRow());
+            menu.Items.Add(Divider());
+        }
+
         menu.Items.Add(Item("Open Lyrics on Bar", OpenSettings, bold: true));
         menu.Items.Add(Divider());
 
@@ -812,6 +843,82 @@ public partial class App : Application
         row.Children.Add(controls);
         Refresh();
         return new MenuItem { Header = row, StaysOpenOnClick = true, Style = (Style)FindResource("FlatMenuItem") };
+    }
+
+    /// <summary>
+    /// Media-player row: shuffle · previous · play/pause · next · repeat. Shuffle and repeat light up in the accent
+    /// colour when on, and are dimmed when the player doesn't let other apps change them. The menu stays open.
+    /// </summary>
+    private MenuItem PlayerRow()
+    {
+        var accent = PlayerCard.Accent(PlayerCard.IsAppsLight());
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -2, 0, -2) };
+
+        Button Make(string tip, double size = 32, double font = 13)
+        {
+            var b = new Button { ToolTip = tip, Width = size, Height = size, FontSize = font, Margin = new Thickness(3, 0, 3, 0), Style = (Style)FindResource("MenuMiniButton") };
+            System.Windows.Automation.AutomationProperties.SetName(b, tip);
+            row.Children.Add(b);
+            return b;
+        }
+
+        var shuffle = Make("Shuffle");
+        var prev = Make("Previous");
+        var play = Make("Play / pause", 36, 15);
+        var next = Make("Next");
+        var repeat = Make("Repeat");
+        prev.Content = "";
+        next.Content = "";
+        shuffle.Content = "";
+
+        void Refresh()
+        {
+            var playing = _media?.Current?.IsPlaying ?? true;
+            play.Content = playing ? "" : ""; // pause / play
+            var modes = _media is null
+                ? new PlayerModes(true, global::Windows.Media.MediaPlaybackAutoRepeatMode.None) // --snapshot preview
+                : _media.Modes;
+
+            shuffle.IsEnabled = modes?.Shuffle is not null;
+            shuffle.Opacity = shuffle.IsEnabled ? 1 : 0.35;
+            shuffle.Foreground = modes?.Shuffle == true ? accent : (System.Windows.Media.Brush)shuffle.FindResource("MenuFg");
+            shuffle.ToolTip = modes?.Shuffle switch { true => "Shuffle: on", false => "Shuffle: off", _ => "This player doesn't allow shuffle from other apps" };
+
+            var mode = modes?.Repeat;
+            repeat.IsEnabled = mode is not null;
+            repeat.Opacity = repeat.IsEnabled ? 1 : 0.35;
+            repeat.Content = mode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track ? "" : ""; // repeat one / all
+            repeat.Foreground = mode is global::Windows.Media.MediaPlaybackAutoRepeatMode.List or global::Windows.Media.MediaPlaybackAutoRepeatMode.Track
+                ? accent
+                : (System.Windows.Media.Brush)repeat.FindResource("MenuFg");
+            repeat.ToolTip = mode switch
+            {
+                global::Windows.Media.MediaPlaybackAutoRepeatMode.List => "Repeat: all",
+                global::Windows.Media.MediaPlaybackAutoRepeatMode.Track => "Repeat: this song",
+                global::Windows.Media.MediaPlaybackAutoRepeatMode.None => "Repeat: off",
+                _ => "This player doesn't allow repeat from other apps"
+            };
+        }
+
+        void On(Button b, Func<Task> act) => b.Click += async (_, e) =>
+        {
+            e.Handled = true;
+            if (_media is null) return;
+            await act();
+            // Players confirm the change a moment later.
+            await Task.Delay(250);
+            Refresh();
+            EnsureTicking();
+        };
+
+        On(shuffle, () => _media!.ToggleShuffleAsync());
+        On(prev, () => _media!.PreviousAsync());
+        On(play, () => _media!.TogglePlayPauseAsync());
+        On(next, () => _media!.NextAsync());
+        On(repeat, () => _media!.CycleRepeatAsync());
+        row.Loaded += (_, _) => Refresh();
+
+        return new MenuItem { Header = row, StaysOpenOnClick = true, Style = (Style)FindResource("FlatMenuItem"), Focusable = false };
     }
 
     private Separator Divider() => new() { Style = (Style)FindResource("FlatSeparator") };

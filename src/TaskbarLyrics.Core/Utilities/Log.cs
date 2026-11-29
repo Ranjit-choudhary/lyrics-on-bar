@@ -80,7 +80,11 @@ public static class Log
 
     public static string GetLogsDirectory()
     {
-        return Path.Combine(GetApplicationDirectory(), LogsDirectoryName);
+        // Per-user, writable even when the app is installed read-only (Microsoft Store / Program Files).
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "LyricsOnBar",
+            LogsDirectoryName);
     }
 
     public static string GetDebugLogPath()
@@ -99,16 +103,6 @@ public static class Log
             LogRetentionDays);
     }
 
-    private static string GetApplicationDirectory()
-    {
-        var processPath = Environment.ProcessPath;
-        var processDirectory = string.IsNullOrWhiteSpace(processPath)
-            ? null
-            : Path.GetDirectoryName(processPath);
-        return string.IsNullOrWhiteSpace(processDirectory)
-            ? AppContext.BaseDirectory
-            : processDirectory;
-    }
 }
 
 public static class LogFileWriter

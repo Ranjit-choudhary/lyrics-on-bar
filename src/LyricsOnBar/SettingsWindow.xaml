@@ -177,12 +177,15 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="UpdateButton" Content="Check for updates" Padding="14,6" Margin="0,0,8,0" />
-                            <Button x:Name="GitHubButton" Content="GitHub" Padding="14,6" />
+                            <Button x:Name="GitHubButton" Content="GitHub" Padding="14,6" Margin="0,0,8,0" />
+                            <Button x:Name="PrivacyButton" Content="Privacy" Padding="14,6" />
                         </StackPanel>
                     </Grid>
                     <CheckBox x:Name="AutoUpdateBox" Content="Check for new versions automatically" Margin="0,10,0,0" />
                     <TextBlock Style="{StaticResource RowHint}" Margin="0,10,0,0"
                                Text="Lyrics: LRCLIB (community, free), QQ Music, NetEase, Kugou. Romanization: built-in for Indian scripts, Korean, Russian and kana; Google Translate's free endpoint for Japanese kanji, Chinese and Urdu. Lyric-matching engine adapted from the open-source TaskbarLyrics project (MIT)." />
+                    <TextBlock Style="{StaticResource RowHint}" Margin="0,8,0,0"
+                               Text="Lyrics belong to their artists and publishers. Lyrics on Bar doesn't host any; it looks them up for the song you're playing and shows them for your personal use. Nothing about you is collected: only the song's title, artist, album and length are sent to the lyric services." />
                 </StackPanel>
             </Border>
         </StackPanel>
