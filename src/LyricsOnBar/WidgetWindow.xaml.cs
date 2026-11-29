@@ -164,6 +164,12 @@ public partial class WidgetWindow : Window
         if (_hwnd != IntPtr.Zero && IsVisible) Native.BringTopmost(_hwnd);
     }
 
+    /// <summary>Cheap check: re-raise only if the taskbar has been put above us (it happens when shell flyouts close).</summary>
+    public void KeepAboveTaskbar()
+    {
+        if (_hwnd != IntPtr.Zero && IsVisible && Native.IsBelowTaskbar(_hwnd)) Native.BringTopmost(_hwnd);
+    }
+
     public void ApplyStyle(Settings s)
     {
         var family = new FontFamily(string.IsNullOrWhiteSpace(s.FontFamily) ? "Segoe UI" : s.FontFamily);

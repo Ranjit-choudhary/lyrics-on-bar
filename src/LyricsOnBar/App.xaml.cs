@@ -31,6 +31,9 @@ public partial class App : Application
     private IntPtr _foregroundHook;
     private HwndSource? _messageWindow;
     private LyricView? _lastView;
+    private DateTime? _emptySince;
+    private int _taskbarMisses;
+    private DispatcherTimer? _zOrderTimer;
     private int _currentIndex = -1;
     private bool _tickRunning;
     private bool _userHidden;
@@ -112,6 +115,11 @@ public partial class App : Application
         _layoutTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
         _layoutTimer.Tick += (_, _) => RefreshLayout(force: false);
         _layoutTimer.Start();
+        // The shell re-raises the taskbar over us when its flyouts close (quick settings, calendar, Start);
+        // a z-order peek every 250 ms costs nothing and puts the bar back before anyone notices.
+        _zOrderTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+        _zOrderTimer.Tick += (_, _) => { foreach (var w in _widgets.Values) w.KeepAboveTaskbar(); };
+        _zOrderTimer.Start();
 
         _foregroundProc = OnForegroundChanged;
         _foregroundHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND,
@@ -302,6 +310,12 @@ public partial class App : Application
             return;
         }
 
+        // A taskbar can briefly fail to report its size (explorer busy, a shell flyout opening). Don't tear the
+        // bar down for one miss; only after it has been gone for a few checks in a row.
+        var taskbarMissing = displays.Any(d => d.Taskbar is null && _widgets.ContainsKey(d.Id));
+        if (taskbarMissing && ++_taskbarMisses < 3) return;
+        if (!taskbarMissing) _taskbarMisses = 0;
+
         var targets = displays
             .Where(d => d.Taskbar is not null && settings.LayoutFor(d.Id)?.Enabled == true)
             .Select(d => d.Taskbar!)
@@ -372,13 +386,35 @@ public partial class App : Application
         UpdateFullscreenState();
     }
 
-    private void UpdateFullscreenState()
+    private System.Windows.Threading.DispatcherTimer? _fullscreenConfirm;
+
+    /// <summary>
+    /// Showing again is immediate; hiding waits until the fullscreen window has stayed in front for a moment,
+    /// so windows that flash full-screen while switching (Alt+Tab, splash screens) don't blink the bar.
+    /// </summary>
+    private void UpdateFullscreenState(bool confirmed = false)
     {
         var hideFullscreen = SettingsStore.Current.HideInFullscreen;
+        var pending = false;
         foreach (var widget in _widgets.Values)
         {
-            widget.SetFullscreenHidden(hideFullscreen && widget.Bar is { } bar && Native.IsFullscreenOn(bar.Monitor));
+            var full = hideFullscreen && widget.Bar is { } bar && Native.IsFullscreenOn(bar.Monitor);
+            if (full && !confirmed) { pending = true; continue; }
+            widget.SetFullscreenHidden(full);
         }
+
+        if (!pending) return;
+        _fullscreenConfirm ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _fullscreenConfirm.Tick -= OnFullscreenConfirm;
+        _fullscreenConfirm.Tick += OnFullscreenConfirm;
+        _fullscreenConfirm.Stop();
+        _fullscreenConfirm.Start();
+    }
+
+    private void OnFullscreenConfirm(object? sender, EventArgs e)
+    {
+        _fullscreenConfirm?.Stop();
+        UpdateFullscreenState(confirmed: true);
     }
 
     // ---------- Lyrics loop ----------
@@ -421,6 +457,23 @@ public partial class App : Application
             _currentIndex = frame.CurrentLineIndex;
             UpdateRecognizer(playing);
             var view = _userHidden ? null : BuildView(playing, frame);
+
+            // Players briefly drop their media session between songs or while buffering; keep the last
+            // view for a short grace period instead of blinking the bar off and on.
+            if (view is null && !_userHidden && _lastView is not null && playing is null)
+            {
+                _emptySince ??= DateTime.UtcNow;
+                if (DateTime.UtcNow - _emptySince < TimeSpan.FromSeconds(3))
+                {
+                    _tick.Interval = TimeSpan.FromMilliseconds(500);
+                    return;
+                }
+            }
+            else
+            {
+                _emptySince = null;
+            }
+
             if (view != _lastView || _userHidden)
             {
                 _lastView = view;

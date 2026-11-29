@@ -184,6 +184,48 @@ internal static partial class Native
         return new TaskbarInfo(monitor, isPrimary, info.rcMonitor, clipped, tray, ScaleOf(monitor));
     }
 
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetWindow(IntPtr hwnd, uint cmd);
+    private const uint GW_HWNDPREV = 3;
+
+    /// <summary>True when a taskbar window sits above <paramref name="hwnd"/> in the z-order (it would hide us).</summary>
+    public static bool IsBelowTaskbar(IntPtr hwnd)
+    {
+        var h = hwnd;
+        for (var i = 0; i < 64; i++) // only the few topmost windows lie above us; cap the walk anyway
+        {
+            h = GetWindow(h, GW_HWNDPREV);
+            if (h == IntPtr.Zero) return false;
+            if (ClassOf(h) is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return true;
+        }
+        return false;
+    }
+
+    private static readonly HashSet<string> ShellProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "explorer", "ShellHost", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "SearchApp",
+        "TextInputHost", "LockApp", "Widgets", "WidgetBoard", "PeopleExperienceHost"
+    };
+
+    private static bool IsShellProcess(IntPtr hwnd)
+    {
+        try
+        {
+            GetWindowThreadProcessId(hwnd, out var pid);
+            if (pid == 0) return false;
+            if (pid == Environment.ProcessId) return true;
+            using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+            return ShellProcesses.Contains(p.ProcessName);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>True when the foreground window covers its whole monitor (games, videos, presentations).</summary>
     public static bool IsFullscreenOn(IntPtr monitor)
     {
@@ -191,6 +233,10 @@ internal static partial class Native
         if (fg == IntPtr.Zero || fg == GetShellWindow() || fg == GetDesktopWindow()) return false;
         var cls = ClassOf(fg);
         if (cls is "WorkerW" or "Progman" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
+        // Windows' own flyouts (quick settings, notifications, Start, search, Alt+Tab, emoji panel) sit on
+        // invisible full-screen windows; they are not fullscreen apps.
+        if (IsShellProcess(fg)) return false;
+        if (((long)GetWindowLongPtr(fg, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return false;
         if (MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) != monitor) return false;
         var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
         if (!GetMonitorInfo(monitor, ref info) || !GetWindowRect(fg, out var r)) return false;
