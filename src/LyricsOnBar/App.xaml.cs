@@ -465,6 +465,7 @@ public partial class App : Application
 
         var track = playing.Track;
         var heading = string.IsNullOrWhiteSpace(track.Artist) ? track.Title : $"{track.Title} — {track.Artist}";
+        var trackLabel = string.IsNullOrWhiteSpace(track.Artist) ? track.Title : $"{track.Title} · {track.Artist}";
         var doc = _engine!.Document;
         if (doc is null || doc.Lines.Count == 0 ||
             frame.CurrentLine == LyricSyncService.SearchingText || frame.CurrentLine == LyricSyncService.NoLyricsText)
@@ -472,16 +473,16 @@ public partial class App : Application
             if (!_engine.IsSearching && _heardForTrack == track.Id && _heardLine is { } heard)
             {
                 // Last resort: words recognised from the audio on this PC.
-                return new LyricView(heard, paused ? "Paused" : "♪ heard from the song · may lag a few seconds", playing.Cover, IsStatus: false, paused);
+                return new LyricView(heard, paused ? "Paused" : "♪ heard from the song · may lag a few seconds", playing.Cover, IsStatus: false, paused, trackLabel);
             }
 
             var status = _engine.IsSearching ? "Searching lyrics…"
                 : settings.RecognizeVocals && SpeechModel.IsReady && playing.IsPlaying ? "No lyrics online · listening to the song…"
                 : "No synced lyrics for this song";
-            return new LyricView(heading, status, playing.Cover, IsStatus: true, paused);
+            return new LyricView(heading, status, playing.Cover, IsStatus: true, paused, trackLabel);
         }
 
-        if (frame.IsPureMusic) return new LyricView("♪  Instrumental", heading, playing.Cover, IsStatus: true, paused);
+        if (frame.IsPureMusic) return new LyricView("♪  Instrumental", heading, playing.Cover, IsStatus: true, paused, trackLabel);
 
         var main = string.IsNullOrWhiteSpace(frame.CurrentLine) ? "♪" : frame.CurrentLine.Trim();
         if (frame.CurrentLineIndex < 0) main = $"♪  {track.Title}";
@@ -501,7 +502,7 @@ public partial class App : Application
                 : frame.NextLine?.Trim() ?? string.Empty;
         }
 
-        return new LyricView(main, sub, playing.Cover, IsStatus: false, paused);
+        return new LyricView(main, sub, playing.Cover, IsStatus: false, paused, trackLabel);
     }
 
     /// <summary>How far playback is through the current line (0…1), for the strip under the lyric.</summary>

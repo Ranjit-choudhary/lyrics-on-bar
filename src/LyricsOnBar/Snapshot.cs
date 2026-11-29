@@ -42,7 +42,16 @@ internal static class Snapshot
                  })
         {
             var widget = new WidgetWindow { Left = -20000, Top = -20000 };
-            widget.Show(new LyricView(main, sub, null, false));
+            widget.Show(new LyricView(main, sub, null, false, Track: "Tum Hi Ho · Arijit Singh"));
+            if (name == "widget-short")
+            {
+                // Same bar with the pointer over it: second line shows song · artist.
+                widget.Pill.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0)
+                    { RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent });
+                Save(widget, Path.Combine(folder, "widget-hover.png"), background: Color.FromRgb(0x20, 0x20, 0x24));
+                widget.Pill.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0)
+                    { RoutedEvent = System.Windows.Input.Mouse.MouseLeaveEvent });
+            }
             widget.SetProgress(0.45);
             Save(widget, Path.Combine(folder, name + ".png"), background: Color.FromRgb(0x20, 0x20, 0x24));
             Save(widget, Path.Combine(folder, name + "-clear.png"), Colors.Transparent);

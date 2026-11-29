@@ -8,7 +8,8 @@ using System.Windows.Media.Imaging;
 namespace LyricsOnBar;
 
 /// <summary>What the bar shows right now.</summary>
-public sealed record LyricView(string Main, string Sub, BitmapSource? Cover, bool IsStatus, bool IsPaused = false);
+/// <param name="Track">"Song · Artist", shown in place of the second line while the mouse is over the bar.</param>
+public sealed record LyricView(string Main, string Sub, BitmapSource? Cover, bool IsStatus, bool IsPaused = false, string Track = "");
 
 /// <summary>The small lyrics bar that sits on one monitor's taskbar.</summary>
 public partial class WidgetWindow : Window
@@ -25,6 +26,9 @@ public partial class WidgetWindow : Window
     private double _shownProgress = -1;
     private long _lastWheelTicks;
     private double _songWidth;
+    private string _sub = string.Empty;
+    private string _track = string.Empty;
+    private bool _hovered;
 
     public WidgetWindow()
     {
@@ -39,11 +43,15 @@ public partial class WidgetWindow : Window
         Root.MouseEnter += (_, _) =>
         {
             Root.Background = HoverBrush();
+            _hovered = true;
+            RenderSub();
             HoverStarted?.Invoke(this);
         };
         Root.MouseLeave += (_, _) =>
         {
             Root.Background = ClearHitBrush;
+            _hovered = false;
+            RenderSub();
             HoverEnded?.Invoke(this);
         };
         // Within one song the pill only ever grows, so its edge doesn't jump on every line.
@@ -208,11 +216,9 @@ public partial class WidgetWindow : Window
                 if (SettingsStore.Current.AnimateLines && !view.IsStatus) PlayLineChange();
             }
 
-            if (!string.Equals(SubText.Text, view.Sub, StringComparison.Ordinal))
-            {
-                SubText.Text = view.Sub;
-                UpdateSubVisibility();
-            }
+            _sub = view.Sub;
+            _track = view.Track;
+            RenderSub();
 
             var targetOpacity = view.IsPaused && SettingsStore.Current.DimWhenPaused ? 0.5 : 1.0;
             if (Math.Abs(Root.Opacity - targetOpacity) > 0.01)
@@ -239,8 +245,17 @@ public partial class WidgetWindow : Window
         Root.MinWidth = 120;
     }
 
+    /// <summary>Second line: the next lyric normally; "Song · Artist" while the mouse is over the bar.</summary>
+    private void RenderSub()
+    {
+        var showTrack = _hovered && _track.Length > 0;
+        var text = showTrack ? _track : _sub;
+        if (!string.Equals(SubText.Text, text, StringComparison.Ordinal)) SubText.Text = text;
+        UpdateSubVisibility();
+    }
+
     private void UpdateSubVisibility() =>
-        SubText.Visibility = string.IsNullOrEmpty(SubText.Text) || !SettingsStore.Current.ShowSecondLineOnBar
+        SubText.Visibility = string.IsNullOrEmpty(SubText.Text) || (!SettingsStore.Current.ShowSecondLineOnBar && !(_hovered && _track.Length > 0))
             ? Visibility.Collapsed
             : Visibility.Visible;
 
