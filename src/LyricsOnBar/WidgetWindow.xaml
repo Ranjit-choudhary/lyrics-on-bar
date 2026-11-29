@@ -5,6 +5,34 @@
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize" ShowActivated="False" Focusable="False"
         Width="420" Height="48" UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+    <Window.Resources>
+        <!-- Small round icon buttons for the optional controls on the bar. -->
+        <Style x:Key="BarButton" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" CornerRadius="14" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#22808080" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#44808080" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <!-- The window spans the maximum width but is fully transparent (click-through);
          only this pill, sized to the lyric, is visible and clickable. -->
     <Border x:Name="Root" Background="#01000000" CornerRadius="6" Margin="0,4" Padding="5,0,10,0" Cursor="Hand"
@@ -13,6 +41,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Border x:Name="CoverHost" Width="33" Height="33" CornerRadius="6" Margin="0,0,9,0" VerticalAlignment="Center">
                 <Border.Background>
@@ -35,6 +64,10 @@
                     <TextBlock x:Name="SubText" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.62" />
                 </StackPanel>
             </Grid>
+            <!-- Optional next-song button to the right of the lyrics (Settings > Appearance; off by default). -->
+            <StackPanel x:Name="Controls" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,-4,0" Visibility="Collapsed">
+                <Button x:Name="NextButton" Style="{StaticResource BarButton}" Content="&#xE893;" ToolTip="Next song" AutomationProperties.Name="Next song" />
+            </StackPanel>
         </Grid>
     </Border>
 </Window>

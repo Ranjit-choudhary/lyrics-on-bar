@@ -635,9 +635,9 @@ public partial class App : Application
 
     private void OnGesture(string gesture)
     {
-        if (gesture == "playpause")
+        if (gesture is "playpause" or "prev" or "next")
         {
-            OnHoverCommand("playpause");
+            OnHoverCommand(gesture);
             return;
         }
 
@@ -668,7 +668,7 @@ public partial class App : Application
         _hoverTimer?.Stop();
         var overWidget = _hoverAnchor?.IsMouseInside == true;
         var overPanel = _hover?.IsMouseInside == true;
-        if (overWidget && _hover is not { IsVisible: true } && SettingsStore.Current.OpenPanelOnHover)
+        if (overWidget && _hover is not { IsVisible: true } && SettingsStore.Current.OpenPanelOnHover && _hoverAnchor?.IsMouseOnButtons != true)
         {
             ShowHover();
         }

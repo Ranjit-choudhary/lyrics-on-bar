@@ -93,6 +93,7 @@ public partial class WidgetWindow : Window
             _lastWheelTicks = now;
             Gesture?.Invoke(e.Delta > 0 ? "line-prev" : "line-next");
         };
+        NextButton.Click += (_, _) => Gesture?.Invoke("next");
         ApplyStyle(SettingsStore.Current);
     }
 
@@ -106,6 +107,8 @@ public partial class WidgetWindow : Window
     public TaskbarInfo? Bar => _bar;
     public IntPtr Handle => _hwnd;
     public bool IsMouseInside => Root.IsMouseOver;
+    /// <summary>Pointer is on the next-song button: don't pop the player open over them.</summary>
+    public bool IsMouseOnButtons => Controls.IsVisible && Controls.IsMouseOver;
     /// <summary>The visible pill, for placing the menu and hover panel against it.</summary>
     public FrameworkElement Pill => Root;
 
@@ -226,6 +229,8 @@ public partial class WidgetWindow : Window
         var fg = ForegroundForTaskbar();
         MainText.Foreground = fg;
         SubText.Foreground = fg;
+        Controls.Visibility = s.BarButtons ? Visibility.Visible : Visibility.Collapsed;
+        NextButton.Foreground = fg;
         LineProgress.Fill = PlayerCard.Accent(WidgetWindow.IsTaskbarLight());
         _showProgress = s.LineProgressStrip;
         LineProgress.Visibility = _showProgress ? Visibility.Visible : Visibility.Collapsed;
