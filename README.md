@@ -66,7 +66,7 @@ Right-click the lyrics for a short menu: music controls, lyric timing, what the 
 
 ## Everything it can do
 
-- **Works with almost any player**: Spotify, YouTube and other music in Chrome, Edge, Firefox or Brave, and any app that shows up in Windows' volume controls.
+- **Works with almost any player**: Spotify, YouTube and other music in Chrome, Edge, Firefox or Brave, and any app that shows up in Windows' volume controls. Browser videos only appear when they're songs with lyrics, so random videos stay off your taskbar.
 - **Finds lyrics for nearly every song**: it searches several lyric services one after another, finds covers and re-uploads, and checks JioSaavn for Indian songs the others don't have.
 - **Last resort for rare songs** (optional): it can listen to the song and write down the words, all on your PC.
 - **Fix the timing yourself**: lyrics a little early or late? Nudge them in a quarter-second step; it's remembered for that song.

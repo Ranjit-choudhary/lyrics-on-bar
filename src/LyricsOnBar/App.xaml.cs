@@ -116,7 +116,12 @@ public partial class App : Application
         // The shell re-raises the taskbar over us when its flyouts close (quick settings, calendar, Start);
         // a z-order peek every 250 ms costs nothing and puts the bar back before anyone notices.
         _zOrderTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
-        _zOrderTimer.Tick += (_, _) => { foreach (var w in _widgets.Values) w.KeepAboveTaskbar(); };
+        _zOrderTimer.Tick += (_, _) =>
+        {
+            // Also catches a browser video going fullscreen, which resizes the window without switching to another one.
+            UpdateFullscreenState();
+            foreach (var w in _widgets.Values) w.KeepAboveTaskbar();
+        };
         _zOrderTimer.Start();
 
         _foregroundProc = OnForegroundChanged;
@@ -435,8 +440,7 @@ public partial class App : Application
         _fullscreenConfirm ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _fullscreenConfirm.Tick -= OnFullscreenConfirm;
         _fullscreenConfirm.Tick += OnFullscreenConfirm;
-        _fullscreenConfirm.Stop();
-        _fullscreenConfirm.Start();
+        if (!_fullscreenConfirm.IsEnabled) _fullscreenConfirm.Start(); // checked again shortly; don't keep pushing it back
     }
 
     private void OnFullscreenConfirm(object? sender, EventArgs e)
@@ -540,6 +544,8 @@ public partial class App : Application
         }
     }
 
+    private static bool IsBrowserTrack(NowPlaying? playing) => playing?.Track.SourceApp == "Browser";
+
     private LyricView? BuildView(NowPlaying? playing, TaskbarLyrics.Core.Models.LyricDisplayFrame frame)
     {
         if (playing is null) return null;
@@ -554,6 +560,9 @@ public partial class App : Application
         if (doc is null || doc.Lines.Count == 0 ||
             frame.CurrentLine == LyricSyncService.SearchingText || frame.CurrentLine == LyricSyncService.NoLyricsText)
         {
+            // Browsers play all kinds of videos; only songs with lyrics belong on the bar.
+            if (IsBrowserTrack(playing)) return null;
+
             if (!_engine.IsSearching && _heardForTrack == track.Id && _heardLine is { } heard)
             {
                 // Last resort: words recognised from the audio on this PC.
@@ -605,7 +614,8 @@ public partial class App : Application
     private void UpdateRecognizer(NowPlaying? playing)
     {
         var needed = SettingsStore.Current.RecognizeVocals && SpeechModel.IsReady && !_userHidden &&
-                     playing is { IsPlaying: true } && _engine is { IsSearching: false, Document: null or { Lines.Count: 0 } };
+                     playing is { IsPlaying: true } && !IsBrowserTrack(playing) &&
+                     _engine is { IsSearching: false, Document: null or { Lines.Count: 0 } };
         if (playing?.Track.Id != _heardForTrack)
         {
             _heardForTrack = playing?.Track.Id;
@@ -727,10 +737,12 @@ public partial class App : Application
     {
         var s = SettingsStore.Current;
         var fullscreen = _widgets.Values.Any(w => w.IsFullscreenHidden);
-        var want = s.FloatingPlayer && playing is not null && !_userHidden && !fullscreen && _engine is not null;
+        // A browser video without lyrics (not a song) doesn't get the floating player either.
+        var notASong = IsBrowserTrack(playing) && _engine is { IsSearching: false, Document: null or { Lines.Count: 0 } };
+        var want = s.FloatingPlayer && playing is not null && !_userHidden && !fullscreen && !notASong && _engine is not null;
         if (!want)
         {
-            if (_floating is { IsVisible: true } && (!s.FloatingPlayer || _userHidden || fullscreen || playing is null)) _floating.Hide();
+            if (_floating is { IsVisible: true } && (!s.FloatingPlayer || _userHidden || fullscreen || notASong || playing is null)) _floating.Hide();
             return;
         }
 
