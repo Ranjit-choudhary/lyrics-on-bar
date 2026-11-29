@@ -95,7 +95,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Border x:Name="Card" CornerRadius="12" BorderThickness="1" Padding="14,12" Width="324">
+    <Border x:Name="Card" CornerRadius="14" BorderThickness="1" Padding="16,14" Width="324">
         <DockPanel x:Name="Layout" LastChildFill="True">
 
             <!-- Controls: one line -->
@@ -132,16 +132,29 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ElapsedText" FontSize="10.5" Opacity="0.6" VerticalAlignment="Center" MinWidth="28" Text="0:00" />
-                    <Grid x:Name="ProgressTrack" Grid.Column="1" Height="3" Margin="8,0" VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0*" />
-                            <ColumnDefinition Width="1*" />
-                        </Grid.ColumnDefinitions>
-                        <Border x:Name="ProgressBack" Grid.ColumnSpan="2" CornerRadius="1.5" />
-                        <Border x:Name="ProgressFill" CornerRadius="1.5" />
+                    <TextBlock x:Name="ElapsedText" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
+                               Typography.NumeralAlignment="Tabular" Text="0:00" />
+                    <!-- Seek bar: a tall transparent hit area around a thin track; grows and shows a knob on hover. -->
+                    <Grid x:Name="SeekArea" Grid.Column="1" Height="18" Margin="8,0" Background="Transparent" Cursor="Hand"
+                          ToolTipService.InitialShowDelay="0" ToolTipService.Placement="Top">
+                        <Grid x:Name="ProgressTrack" Height="4" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="ProgressBack" Grid.ColumnSpan="2" CornerRadius="2" />
+                            <Border x:Name="ProgressFill" CornerRadius="2" />
+                        </Grid>
+                        <Canvas x:Name="KnobLayer" IsHitTestVisible="False">
+                            <Ellipse x:Name="Knob" Width="12" Height="12" Fill="White" Opacity="0" Canvas.Top="3">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.45" />
+                                </Ellipse.Effect>
+                            </Ellipse>
+                        </Canvas>
                     </Grid>
-                    <TextBlock x:Name="DurationText" Grid.Column="2" FontSize="10.5" Opacity="0.6" VerticalAlignment="Center" MinWidth="28" TextAlignment="Right" Text="0:00" />
+                    <TextBlock x:Name="DurationText" Grid.Column="2" FontSize="10.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="30"
+                               Typography.NumeralAlignment="Tabular" TextAlignment="Right" Text="0:00" />
                 </Grid>
             </StackPanel>
 
@@ -152,18 +165,19 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="44" Height="44" CornerRadius="8" Margin="0,0,12,0">
+                    <Border x:Name="CoverFrame" Width="50" Height="50" CornerRadius="10" Margin="0,0,12,0" BorderThickness="1">
                         <Border.Background>
                             <ImageBrush x:Name="Cover" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="TitleText" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="ArtistText" FontSize="12" Opacity="0.75" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
-                        <TextBlock x:Name="SourceText" FontSize="10.5" Opacity="0.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                        <TextBlock x:Name="SourceText" FontSize="10.5" Opacity="0.5" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
-                <StackPanel x:Name="LinesPanel" Margin="0,10,0,0" />
+                <Border x:Name="LinesDivider" Height="1" Margin="0,12,0,8" />
+                <StackPanel x:Name="LinesPanel" />
             </StackPanel>
         </DockPanel>
     </Border>

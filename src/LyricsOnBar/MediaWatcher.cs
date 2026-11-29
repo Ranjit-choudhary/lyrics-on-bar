@@ -88,7 +88,13 @@ public sealed class MediaWatcher : IDisposable
 
     public async Task SeekAsync(TimeSpan position)
     {
-        if (_session is { } s) await s.TryChangePlaybackPositionAsync(position.Ticks);
+        if (_session is not { } s) return;
+        if (await s.TryChangePlaybackPositionAsync(position.Ticks) && Current is { } now)
+        {
+            // Players confirm the new position a moment later; move lyrics and progress right away.
+            Current = now with { Position = position, PositionTakenAt = DateTimeOffset.UtcNow };
+            Changed?.Invoke(Current);
+        }
     }
 
     private async Task RefreshAsync()

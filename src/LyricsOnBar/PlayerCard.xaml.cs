@@ -43,6 +43,7 @@ public partial class PlayerCard : UserControl
         LaterButton.Click += (_, _) => Command?.Invoke("later");
         OffsetText.MouseLeftButtonUp += (_, _) => Command?.Invoke("resetoffset");
         SettingsButton.Click += (_, _) => Command?.Invoke("settings");
+        WireSeekBar();
         ApplyTheme();
         ApplyLayout(SettingsStore.Current);
     }
@@ -65,6 +66,9 @@ public partial class PlayerCard : UserControl
         Resources["AccentFill"] = _accent;
         ProgressBack.Background = new SolidColorBrush(_light ? Color.FromArgb(0x20, 0, 0, 0) : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF));
         ProgressFill.Background = _accent;
+        var hairline = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
+        LinesDivider.Background = hairline;
+        CoverFrame.BorderBrush = hairline;
         _shownIndex = int.MinValue;
         if (_shownDocument is not null) RenderLines(_shownDocument, _lastIndex, false);
     }
@@ -85,15 +89,92 @@ public partial class PlayerCard : UserControl
 
     private int _lastIndex = -1;
 
+    // ---------- Seek bar ----------
+    private TimeSpan _duration;
+    private bool _dragging;
+    private double _fraction = -1;
+    private DateTime _holdSeekUntil;
+
+    private void WireSeekBar()
+    {
+        SeekArea.MouseEnter += (_, _) => SetSeekHot(true);
+        SeekArea.MouseLeave += (_, _) => { if (!_dragging) SetSeekHot(false); };
+        SeekArea.MouseLeftButtonDown += (_, e) =>
+        {
+            if (_duration <= TimeSpan.Zero) return;
+            _dragging = true;
+            SeekArea.CaptureMouse();
+            Preview(FractionAt(e));
+            e.Handled = true;
+        };
+        SeekArea.MouseMove += (_, e) =>
+        {
+            if (_dragging) Preview(FractionAt(e));
+            else if (_duration > TimeSpan.Zero) SeekArea.ToolTip = Format(_duration * FractionAt(e));
+        };
+        SeekArea.MouseLeftButtonUp += (_, e) =>
+        {
+            if (!_dragging) return;
+            Commit(FractionAt(e));
+            SeekArea.ReleaseMouseCapture();
+        };
+        // Capture lost mid-drag (panel closed, window switch): still seek to where it was dragged.
+        SeekArea.LostMouseCapture += (_, _) => { if (_dragging) Commit(_fraction); };
+        SeekArea.SizeChanged += (_, _) => PlaceKnob();
+    }
+
+    private double FractionAt(MouseEventArgs e) =>
+        SeekArea.ActualWidth > 0 ? Math.Clamp(e.GetPosition(SeekArea).X / SeekArea.ActualWidth, 0, 1) : 0;
+
+    private void Preview(double fraction)
+    {
+        SetFraction(fraction);
+        ElapsedText.Text = Format(_duration * fraction);
+    }
+
+    private void Commit(double fraction)
+    {
+        _dragging = false;
+        Preview(fraction);
+        _shownSecond = -1;
+        _holdSeekUntil = DateTime.UtcNow.AddMilliseconds(900);
+        if (!SeekArea.IsMouseOver) SetSeekHot(false);
+        Command?.Invoke($"seekto:{(long)(_duration * fraction).TotalMilliseconds}");
+    }
+
+    private void SetSeekHot(bool hot)
+    {
+        ProgressTrack.Height = hot ? 6 : 4;
+        Knob.Opacity = hot ? 1 : 0;
+    }
+
+    private void SetFraction(double fraction)
+    {
+        if (Math.Abs(fraction - _fraction) < 0.001) return;
+        _fraction = fraction;
+        // Star columns: correct even before the first layout pass.
+        var cols = ProgressTrack.ColumnDefinitions;
+        cols[0].Width = new GridLength(fraction, GridUnitType.Star);
+        cols[1].Width = new GridLength(1 - fraction, GridUnitType.Star);
+        PlaceKnob();
+    }
+
+    private void PlaceKnob() =>
+        Canvas.SetLeft(Knob, Math.Clamp(_fraction, 0, 1) * SeekArea.ActualWidth - Knob.Width / 2);
+
     public void Update(NowPlaying? playing, LyricDocument? document, int currentIndex, string? lyricSource, int offsetMs, bool searching)
     {
         if (playing is null) return;
         var track = playing.Track;
         if (TitleText.Text != track.Title) TitleText.Text = track.Title;
         if (ArtistText.Text != track.Artist) ArtistText.Text = track.Artist;
-        var lyricsFrom = searching ? "searching lyrics…" : lyricSource is null ? "no synced lyrics found" : $"lyrics from {lyricSource}";
-        var source = $"{playing.AppName}  ·  {lyricsFrom}";
-        if (SourceText.Text != source) SourceText.Text = source;
+        var lyricsFrom = searching ? "searching lyrics…" : lyricSource is null ? "no synced lyrics" : lyricSource;
+        var source = $"{playing.AppName} · {lyricsFrom}";
+        if (SourceText.Text != source)
+        {
+            SourceText.Text = source;
+            SourceText.ToolTip = lyricSource is null ? null : $"Playing in {playing.AppName} · lyrics from {lyricSource}";
+        }
         if (!_coverSet || !ReferenceEquals(playing.Cover, _shownCover))
         {
             _coverSet = true;
@@ -106,18 +187,21 @@ public partial class PlayerCard : UserControl
         var offset = offsetMs == 0 ? "0.00 s" : $"{offsetMs / 1000.0:+0.00;-0.00} s";
         if (OffsetText.Text != offset) OffsetText.Text = offset;
 
-        var position = playing.CurrentPosition;
-        var second = (int)position.TotalSeconds;
-        if (second != _shownSecond)
+        _duration = track.Duration;
+        SeekArea.IsEnabled = _duration > TimeSpan.Zero;
+        // While dragging, or just after a seek (until the player confirms it), show where the user put it.
+        if (!_dragging && DateTime.UtcNow >= _holdSeekUntil)
         {
-            _shownSecond = second;
-            ElapsedText.Text = Format(position);
-            DurationText.Text = Format(track.Duration);
-            var fraction = track.Duration > TimeSpan.Zero ? Math.Clamp(position / track.Duration, 0, 1) : 0;
-            // Star columns: correct even before the first layout pass.
-            var cols = ProgressTrack.ColumnDefinitions;
-            cols[0].Width = new GridLength(fraction, GridUnitType.Star);
-            cols[1].Width = new GridLength(1 - fraction, GridUnitType.Star);
+            var position = playing.CurrentPosition;
+            var second = (int)position.TotalSeconds;
+            if (second != _shownSecond)
+            {
+                _shownSecond = second;
+                ElapsedText.Text = Format(position);
+                DurationText.Text = Format(track.Duration);
+            }
+
+            SetFraction(_duration > TimeSpan.Zero ? Math.Clamp(position / _duration, 0, 1) : 0);
         }
 
         if (!ReferenceEquals(document, _shownDocument) || currentIndex != _shownIndex)
@@ -165,10 +249,24 @@ public partial class PlayerCard : UserControl
             stack.Children.Add(new TextBlock { Text = second, FontSize = 11, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 0) });
         }
 
+        // The current line gets a short accent marker on its left edge.
+        var content = new Grid();
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        content.ColumnDefinitions.Add(new ColumnDefinition());
+        content.Children.Add(new Border
+        {
+            Width = 3,
+            CornerRadius = new CornerRadius(1.5),
+            Margin = new Thickness(0, 2, 7, 2),
+            Background = current ? _accent : Brushes.Transparent
+        });
+        Grid.SetColumn(stack, 1);
+        content.Children.Add(stack);
+
         var row = new Border
         {
-            Child = stack,
-            Padding = new Thickness(8, 3, 8, 3),
+            Child = content,
+            Padding = new Thickness(6, 3, 8, 3),
             Margin = new Thickness(-8, 0, -8, 0),
             CornerRadius = new CornerRadius(6),
             Opacity = opacity,

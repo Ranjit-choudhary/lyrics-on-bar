@@ -674,6 +674,15 @@ public partial class App : Application
     {
         if (_media is null || _engine is null) return;
         var track = _media.Current?.Track;
+        if (command.StartsWith("seekto:", StringComparison.Ordinal) && track is not null &&
+            long.TryParse(command[7..], out var rawMs))
+        {
+            // From the progress bar: an exact song position, no sync offset.
+            await _media.SeekAsync(TimeSpan.FromMilliseconds(Math.Max(0, rawMs)));
+            EnsureTicking();
+            return;
+        }
+
         if (command.StartsWith("seek:", StringComparison.Ordinal) && track is not null &&
             long.TryParse(command[5..], out var ms))
         {
