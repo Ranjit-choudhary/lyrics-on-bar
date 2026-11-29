@@ -18,6 +18,7 @@ Lyrics on Bar is a Windows app that shows synced lyrics for the song you are pla
 | Sent to | What is sent | When |
 |---|---|---|
 | Lyric services: LRCLIB (lrclib.net), QQ Music, NetEase Cloud Music, Kugou | The song's title, artist, album and length | When a song starts and its lyrics aren't cached yet |
+| Apple iTunes Search (itunes.apple.com, mzstatic.com) | The song's title and artist, to find its album cover | Only when your music app gives Windows no cover picture for the song |
 | Google Translate (translate.googleapis.com) | Lines of the lyrics, to write them in English letters | Only for Japanese kanji, Chinese and Urdu lyrics, and only while "English letters" is on |
 | GitHub (api.github.com) | A request for the latest version number | At most once a day, only in the GitHub download (not the Microsoft Store version), and only while "Check for new versions" is on |
 | Spotify (accounts.spotify.com, api.spotify.com) | Your Spotify sign-in, a request for the song Spotify is playing, and whether that song is in your Liked Songs; adding or removing it when you click the heart | Only if you connect your Spotify account in Settings (off by default), and only while the hover panel is open or when you click the heart |

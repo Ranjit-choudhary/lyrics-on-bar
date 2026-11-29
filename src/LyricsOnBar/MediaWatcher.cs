@@ -49,6 +49,9 @@ public sealed class MediaWatcher : IDisposable
     private BitmapSource? _cover;
     // Spotify first reports its own logo as the picture, then the album art a moment later: re-read on every update.
     private volatile bool _coverDirty;
+    private string? _coverHash;      // bytes of the shown cover, to spot a stale picture after a skip
+    private string? _previousHash;   // the previous song's cover
+    private BitmapSource? _staleCover; // a picture identical to the previous song's: used only if nothing better arrives
     private bool _disposed;
 
     public MediaWatcher(Dispatcher dispatcher)
@@ -224,53 +227,97 @@ public sealed class MediaWatcher : IDisposable
         {
             _coverTrackId = trackId;
             _coverDirty = false;
-            _cover = await ReadCoverAsync(props.Thumbnail);
-            _ = RecheckCoverAsync(trackId);
+            if (_coverHash is not null) _previousHash = _coverHash;
+            _cover = null;
+            _coverHash = null;
+            _staleCover = null;
+            await LoadCoverAsync(props.Thumbnail);
+            _ = RecheckCoverAsync(trackId, title, artist);
         }
         else if (_coverDirty || (_cover is null && props.Thumbnail is not null))
         {
             _coverDirty = false;
-            _cover = await ReadCoverAsync(props.Thumbnail) ?? _cover;
+            await LoadCoverAsync(props.Thumbnail);
         }
 
         return new NowPlaying(track, isPlaying, position, takenAt, _cover, appName);
     }
 
-    /// <summary>Some players never send a second update after swapping in the real cover, so look again shortly after.</summary>
-    private async Task RecheckCoverAsync(string trackId)
+    /// <summary>
+    /// Reads the player's picture. A picture identical to the previous song's is held back: after a skip, players often
+    /// report the new title with the old cover for a moment.
+    /// </summary>
+    private async Task LoadCoverAsync(IRandomAccessStreamReference? thumbnail)
     {
-        foreach (var delay in new[] { 1500, 2500 })
+        var (image, hash) = await ReadCoverAsync(thumbnail);
+        if (image is null) return;
+        if (hash == _previousHash && _cover is null)
+        {
+            _staleCover = image;
+            return;
+        }
+
+        _cover = image;
+        _coverHash = hash;
+    }
+
+    /// <summary>
+    /// Players don't always send an update once the real cover is ready, and some never send one. Look again for
+    /// about six seconds; then use a same-as-before picture (same album) or, failing that, look the cover up online.
+    /// </summary>
+    private async Task RecheckCoverAsync(string trackId, string title, string artist)
+    {
+        foreach (var delay in new[] { 800, 1500, 2500, 3000 })
         {
             await Task.Delay(delay);
             if (_disposed || _coverTrackId != trackId) return;
             _coverDirty = true;
             Schedule();
         }
+
+        await Task.Delay(400);
+        if (_disposed || _coverTrackId != trackId || _cover is not null) return;
+        if (_staleCover is not null)
+        {
+            _cover = _staleCover; // the next song is from the same album
+            _coverHash = _previousHash;
+            Schedule();
+            return;
+        }
+
+        Log.Info($"No cover from the player for '{title}'; looking it up online.");
+        var found = await CoverLookup.FindAsync(title, artist);
+        if (found is null || _disposed || _coverTrackId != trackId || _cover is not null) return;
+        _cover = found;
+        _coverHash = null;
+        Schedule();
     }
 
-    private static async Task<BitmapSource?> ReadCoverAsync(IRandomAccessStreamReference? reference)
+    private static async Task<(BitmapSource? Image, string? Hash)> ReadCoverAsync(IRandomAccessStreamReference? reference)
     {
-        if (reference is null) return null;
-        try
+        if (reference is null) return (null, null);
+        // The picture can be half-written while the player swaps it: try a few times.
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var stream = await reference.OpenReadAsync();
-            using var managed = stream.AsStreamForRead();
-            using var copy = new MemoryStream();
-            await managed.CopyToAsync(copy);
-            copy.Position = 0;
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 192;
-            image.StreamSource = copy;
-            image.EndInit();
-            image.Freeze();
-            return image;
+            if (attempt > 0) await Task.Delay(250);
+            try
+            {
+                using var stream = await reference.OpenReadAsync();
+                using var managed = stream.AsStreamForRead();
+                using var copy = new MemoryStream();
+                await managed.CopyToAsync(copy);
+                if (copy.Length == 0) continue;
+                var hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(copy.GetBuffer().AsSpan(0, (int)copy.Length)));
+                copy.Position = 0;
+                return (CoverLookup.Decode(copy), hash);
+            }
+            catch
+            {
+                // retry
+            }
         }
-        catch
-        {
-            return null;
-        }
+
+        return (null, null);
     }
 
     private static readonly System.Text.RegularExpressions.Regex SoundtrackTag = new(
