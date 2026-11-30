@@ -31,7 +31,8 @@ public partial class WidgetWindow : Window
     private bool _showProgress;
     private double _shownProgress = -1;
     private long _lastWheelTicks;
-    private double _songWidth;
+    /// <summary>Natural widths of this song's lines so far, for <see cref="FitWidth"/>.</summary>
+    private readonly List<double> _lineWidths = [];
     private string _sub = string.Empty;
     private string _track = string.Empty;
     private bool _hovered;
@@ -59,15 +60,6 @@ public partial class WidgetWindow : Window
             _hovered = false;
             RenderSub();
             HoverEnded?.Invoke(this);
-        };
-        // Within one song the pill only ever grows, so its edge doesn't jump on every line.
-        Root.SizeChanged += (_, e) =>
-        {
-            if (e.NewSize.Width > _songWidth + 0.5)
-            {
-                _songWidth = e.NewSize.Width;
-                Root.MinWidth = _songWidth;
-            }
         };
         Root.MouseLeftButtonUp += (_, _) => Clicked?.Invoke(this);
         Root.MouseRightButtonUp += (_, e) =>
@@ -275,6 +267,7 @@ public partial class WidgetWindow : Window
                 if (SettingsStore.Current.AnimateLines && !view.IsStatus) PlayLineChange();
             }
 
+            var subChanged = !string.Equals(view.Sub, _sub, StringComparison.Ordinal);
             _sub = view.Sub;
             _track = view.Track;
             RenderSub();
@@ -293,6 +286,8 @@ public partial class WidgetWindow : Window
                 _shownCover = cover;
                 CoverBrush.ImageSource = cover;
             }
+
+            if (mainChanged || subChanged) FitWidth();
         }
 
         UpdateVisibility();
@@ -300,8 +295,26 @@ public partial class WidgetWindow : Window
 
     private void ResetWidth()
     {
-        _songWidth = 0;
+        _lineWidths.Clear();
         Root.MinWidth = 120;
+    }
+
+    /// <summary>
+    /// Keeps the pill (and the buttons beside it) steady within a song without letting one long line stretch it for good:
+    /// the pill is at least as wide as most of the song's lines so far (70th percentile), and a much longer line widens it
+    /// only while that line is showing.
+    /// </summary>
+    private void FitWidth()
+    {
+        Root.MinWidth = 120;
+        Root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var natural = Root.DesiredSize.Width;
+        if (natural <= 0) return;
+        _lineWidths.Add(natural);
+        if (_lineWidths.Count > 200) _lineWidths.RemoveAt(0);
+        var sorted = _lineWidths.OrderBy(w => w).ToList();
+        var typical = sorted[(int)Math.Floor(0.7 * (sorted.Count - 1))];
+        Root.MinWidth = Math.Max(120, typical);
     }
 
     /// <summary>Second line: the next lyric normally; "Song · Artist" while the mouse is over the bar.</summary>
