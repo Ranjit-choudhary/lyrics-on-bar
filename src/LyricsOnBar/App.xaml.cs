@@ -203,7 +203,7 @@ public partial class App : Application
         using var iconStream = GetResourceStream(new Uri("pack://application:,,,/Assets/LyricsOnBar.ico"))!.Stream;
         _tray = new Forms.NotifyIcon
         {
-            Icon = new System.Drawing.Icon(iconStream),
+            Icon = new System.Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize), // the sharp 16/20/24 px image, not a scaled 32
             Text = "Lyrics on Bar",
             Visible = true,
             ContextMenuStrip = menu
