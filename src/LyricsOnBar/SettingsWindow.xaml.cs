@@ -115,6 +115,7 @@ public partial class SettingsWindow : Window
         _loading = true;
         try
         {
+            ApplyAccentResources();
             BuildDisplays(s);
             FontBox.SelectedItem = (FontBox.ItemsSource as List<string>)?.FirstOrDefault(f => f == s.FontFamily);
             SizeSlider.Value = s.FontSize;
@@ -150,7 +151,6 @@ public partial class SettingsWindow : Window
             ScriptsBox.IsEnabled = s.Romanize;
             LikeBox.IsChecked = s.LikeButton;
             ShowAccent(s);
-            ApplyAccentResources();
             _topPreview.ApplyTheme();
             _bottomPreview.ApplyTheme();
             LikeOptions.Visibility = s.LikeButton ? Visibility.Visible : Visibility.Collapsed;
@@ -517,6 +517,19 @@ public partial class SettingsWindow : Window
         Put("TextOnAccentFillColorPrimaryBrush", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E));
         Put("TextOnAccentFillColorSecondaryBrush", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E), 0xB3);
         Put("SystemFillColorAttentionBrush", main);
+        // The theme's checkbox, radio and slider colours are copies made at start-up, so set them too.
+        foreach (var key in new[] { "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked",
+                     "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke", "SliderThumbBackground" })
+            Put(key, main);
+        foreach (var key in new[] { "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
+                     "RadioButtonCheckOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedStrokePointerOver", "SliderThumbBackgroundPointerOver" })
+            Put(key, main, 0xE6);
+        foreach (var key in new[] { "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundStrokeCheckedPressed",
+                     "RadioButtonCheckOuterEllipseCheckedFillPressed", "RadioButtonCheckOuterEllipseCheckedStrokePressed" })
+            Put(key, main, 0xCC);
+        Put("CheckBoxCheckGlyphForeground", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E));
+        Put("CheckBoxCheckGlyphForegroundPressed", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E), 0xB3);
+        Put("RadioButtonCheckGlyphFill", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E));
         res["SystemAccentColor"] = main;
         res["SystemAccentColorLight1"] = Mix(main, Colors.White, 0.2);
         res["SystemAccentColorLight2"] = Mix(main, Colors.White, 0.4);
