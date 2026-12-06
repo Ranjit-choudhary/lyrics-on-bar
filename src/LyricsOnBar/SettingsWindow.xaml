@@ -31,10 +31,42 @@
             </StackPanel>
             <ListBox x:Name="NavList" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                        <Setter Property="Padding" Value="12,9" />
-                        <Setter Property="Margin" Value="0,1" />
+                    <!-- Windows 11 style: a soft fill on the chosen page and a short accent pill at its left edge. -->
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="14,9" />
+                        <Setter Property="Margin" Value="0,2" />
                         <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Grid>
+                                        <Border x:Name="Bg" CornerRadius="6" Background="Transparent" />
+                                        <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
+                                                Background="{DynamicResource AccentFillColorDefaultBrush}" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="PillScale" ScaleY="0.3" />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                        <ContentPresenter Margin="{TemplateBinding Padding}" />
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter TargetName="Pill" Property="Opacity" Value="1" />
+                                            <Setter TargetName="Pill" Property="RenderTransform">
+                                                <Setter.Value><ScaleTransform ScaleY="1" /></Setter.Value>
+                                            </Setter>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
                     </Style>
                 </ListBox.ItemContainerStyle>
                 <ListBoxItem Tag="General">
@@ -86,7 +118,7 @@
                             <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8D6;" FontSize="20" VerticalAlignment="Center" Margin="0,0,12,0" />
                             <StackPanel Grid.Column="1">
                                 <TextBlock x:Name="NowPlayingText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="Nothing playing" />
-                                <TextBlock x:Name="NowPlayingDetail" Style="{StaticResource RowHint}" Text="Play something in Spotify or YouTube." />
+                                <TextBlock x:Name="NowPlayingDetail" Style="{StaticResource RowHint}" Text="Play something in Spotify or another music app." />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -102,7 +134,6 @@
                         <StackPanel>
                             <CheckBox x:Name="StartupBox" Content="Start Lyrics on Bar when Windows starts" Margin="0,0,0,8" />
                             <CheckBox x:Name="HotkeyBox" Content="Ctrl + Alt + L hides or shows the lyrics" Margin="0,0,0,8" />
-                            <CheckBox x:Name="BrowserBox" Content="Also show lyrics for YouTube and other browser music" Margin="0,0,0,8" />
                             <CheckBox x:Name="PausedBox" Content="Hide completely when music is paused" Margin="0,0,0,8" />
                             <CheckBox x:Name="FullscreenBox" Content="Hide while a fullscreen app or game is open" Margin="0,0,0,12" />
                             <Button x:Name="ShortcutButton" Content="Create desktop shortcut" Padding="14,6" HorizontalAlignment="Left" />

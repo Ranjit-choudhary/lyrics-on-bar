@@ -88,7 +88,7 @@ public partial class SettingsWindow : Window
         if (playing is null)
         {
             NowPlayingText.Text = "Nothing playing";
-            NowPlayingDetail.Text = "Play something in Spotify or YouTube.";
+            NowPlayingDetail.Text = "Play something in Spotify or another music app.";
             return;
         }
 
@@ -150,6 +150,7 @@ public partial class SettingsWindow : Window
             ScriptsBox.IsEnabled = s.Romanize;
             LikeBox.IsChecked = s.LikeButton;
             ShowAccent(s);
+            ApplyAccentResources();
             _topPreview.ApplyTheme();
             _bottomPreview.ApplyTheme();
             LikeOptions.Visibility = s.LikeButton ? Visibility.Visible : Visibility.Collapsed;
@@ -158,7 +159,6 @@ public partial class SettingsWindow : Window
             SecondLineBox.SelectedIndex = Array.FindIndex(SecondLineOptions, o => o.Value == s.SecondLine);
             StartupBox.IsChecked = s.StartWithWindows;
             HotkeyBox.IsChecked = s.HotkeyEnabled;
-            BrowserBox.IsChecked = s.IncludeBrowsers;
             PausedBox.IsChecked = s.HideWhenPaused;
             FullscreenBox.IsChecked = s.HideInFullscreen;
             AutoUpdateBox.IsChecked = s.CheckForUpdates;
@@ -343,7 +343,6 @@ public partial class SettingsWindow : Window
         SecondLineBox.SelectionChanged += (_, _) => Set(s => s.SecondLine = SecondLineOptions[Math.Max(0, SecondLineBox.SelectedIndex)].Value);
         StartupBox.Click += (_, _) => Set(s => s.StartWithWindows = StartupBox.IsChecked == true);
         HotkeyBox.Click += (_, _) => Set(s => s.HotkeyEnabled = HotkeyBox.IsChecked == true);
-        BrowserBox.Click += (_, _) => Set(s => s.IncludeBrowsers = BrowserBox.IsChecked == true);
         PausedBox.Click += (_, _) => Set(s => s.HideWhenPaused = PausedBox.IsChecked == true);
         FullscreenBox.Click += (_, _) => Set(s => s.HideInFullscreen = FullscreenBox.IsChecked == true);
         AutoUpdateBox.Click += (_, _) => Set(s => s.CheckForUpdates = AutoUpdateBox.IsChecked == true);
@@ -486,6 +485,45 @@ public partial class SettingsWindow : Window
             _swatches[code] = ring;
             AccentPanel.Children.Add(ring);
         }
+    }
+
+    /// <summary>Checkboxes, sliders, radio buttons and the menu pill use the app's colour instead of Windows blue.</summary>
+    private void ApplyAccentResources()
+    {
+        // Written app-wide: the Fluent theme looks its colours up from the application's resources.
+        var res = Application.Current.Resources;
+        var light = PlayerCard.IsAppsLight();
+        // The cover-colour choice has no single colour; Settings shows violet for it.
+        var choice = PlayerCard.AccentChoices.FirstOrDefault(c => c.Code == SettingsStore.Current.Accent);
+        if (choice.Code is null or "album") choice = PlayerCard.AccentChoices[0];
+        var main = light ? choice.Light : choice.Dark;
+        Color Mix(Color c, Color with, double t) => Color.FromRgb(
+            (byte)(c.R + (with.R - c.R) * t), (byte)(c.G + (with.G - c.G) * t), (byte)(c.B + (with.B - c.B) * t));
+        var toward = light ? Colors.Black : Colors.White;
+        void Put(string key, Color c, byte alpha = 0xFF)
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(alpha, c.R, c.G, c.B));
+            brush.Freeze();
+            res[key] = brush;
+        }
+
+        Put("AccentFillColorDefaultBrush", main);
+        Put("AccentFillColorSecondaryBrush", main, 0xE6);
+        Put("AccentFillColorTertiaryBrush", main, 0xCC);
+        Put("AccentFillColorSelectedTextBackgroundBrush", main);
+        Put("AccentTextFillColorPrimaryBrush", Mix(main, toward, 0.25));
+        Put("AccentTextFillColorSecondaryBrush", Mix(main, toward, 0.35));
+        Put("AccentTextFillColorTertiaryBrush", main);
+        Put("TextOnAccentFillColorPrimaryBrush", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E));
+        Put("TextOnAccentFillColorSecondaryBrush", light ? Colors.White : Color.FromRgb(0x14, 0x10, 0x1E), 0xB3);
+        Put("SystemFillColorAttentionBrush", main);
+        res["SystemAccentColor"] = main;
+        res["SystemAccentColorLight1"] = Mix(main, Colors.White, 0.2);
+        res["SystemAccentColorLight2"] = Mix(main, Colors.White, 0.4);
+        res["SystemAccentColorLight3"] = Mix(main, Colors.White, 0.6);
+        res["SystemAccentColorDark1"] = Mix(main, Colors.Black, 0.2);
+        res["SystemAccentColorDark2"] = Mix(main, Colors.Black, 0.4);
+        res["SystemAccentColorDark3"] = Mix(main, Colors.Black, 0.6);
     }
 
     private void ShowAccent(Settings s)

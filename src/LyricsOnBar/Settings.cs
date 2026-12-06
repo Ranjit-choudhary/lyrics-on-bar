@@ -100,7 +100,6 @@ public sealed class Settings
     public bool StartWithWindows { get; set; }
     public bool HideWhenPaused { get; set; }
     public bool HideInFullscreen { get; set; } = true;
-    public bool IncludeBrowsers { get; set; } = true;
     public bool HotkeyEnabled { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
     public DateTimeOffset LastUpdateCheck { get; set; }

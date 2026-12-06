@@ -17,15 +17,21 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" CornerRadius="14" Background="Transparent">
+                        <Border x:Name="Bg" CornerRadius="14" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform />
+                            </Border.RenderTransform>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#22808080" />
+                                <Setter TargetName="Bg" Property="Background" Value="#26808080" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#44808080" />
+                                <Setter TargetName="Bg" Property="Background" Value="#40808080" />
+                                <Setter TargetName="Bg" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="0.9" ScaleY="0.9" /></Setter.Value>
+                                </Setter>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -43,11 +49,15 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border x:Name="CoverHost" Width="33" Height="33" CornerRadius="6" Margin="0,0,9,0" VerticalAlignment="Center">
-                <Border.Background>
-                    <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill" />
-                </Border.Background>
-            </Border>
+            <Grid x:Name="CoverHost" Width="33" Height="33" Margin="0,0,10,0" VerticalAlignment="Center">
+                <Border x:Name="CoverImage" CornerRadius="7">
+                    <Border.Background>
+                        <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+                <!-- Hairline edge so dark covers don't melt into a dark taskbar. -->
+                <Border CornerRadius="7" BorderThickness="1" BorderBrush="#2EFFFFFF" IsHitTestVisible="False" />
+            </Grid>
             <Grid Grid.Column="1" VerticalAlignment="Center">
                 <StackPanel x:Name="TextStack">
                     <StackPanel.RenderTransform>
@@ -61,7 +71,11 @@
                             <ScaleTransform x:Name="LineProgressScale" ScaleX="0" />
                         </Rectangle.RenderTransform>
                     </Rectangle>
-                    <TextBlock x:Name="SubText" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.62" />
+                    <TextBlock x:Name="SubText" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.62">
+                        <TextBlock.RenderTransform>
+                            <TranslateTransform x:Name="SubShift" />
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
                 </StackPanel>
             </Grid>
             <!-- Optional previous / next song buttons to the right of the lyrics (Settings > Appearance; each off by default). -->

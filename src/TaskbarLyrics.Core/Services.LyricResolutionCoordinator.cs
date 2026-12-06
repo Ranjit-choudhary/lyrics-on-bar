@@ -450,15 +450,25 @@ public sealed class LyricResolutionCoordinator : ILyricResolutionCoordinator
 
         if (!_completeAllSourcesForTrace)
         {
-            var primaryOutcome = await tasks[primaryProviderId.Value];
-            if (primaryOutcome.State == LyricSourceTerminalState.Succeeded &&
-                primaryOutcome.Lyrics is not null &&
-                primaryOutcome.Lyrics.Content.Format != LyricPayloadFormat.PlainText &&
-                TryGetIdentityScore(primaryOutcome.Lyrics, out var primaryScore) &&
-                primaryScore >= LyricMatchingPolicy.ImmediateAcceptanceScore)
+            // Take the first confident, time-synced answer instead of waiting on the slowest source. The most
+            // trusted source gets a short head start so a near-tie still goes its way.
+            var primaryTask = tasks[primaryProviderId.Value];
+            var headStart = Task.Delay(PrimaryHeadStart, cancellationToken);
+            var pending = new HashSet<Task<SourceOutcome>>(tasks.Values);
+            while (pending.Count > 0)
             {
+                var finished = await Task.WhenAny(pending);
+                pending.Remove(finished);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!finished.IsCompletedSuccessfully || !IsConfidentSynced(finished.Result)) continue;
+                if (finished != primaryTask && !primaryTask.IsCompleted)
+                {
+                    await Task.WhenAny(primaryTask, headStart);
+                    if (primaryTask.IsCompletedSuccessfully && IsConfidentSynced(primaryTask.Result)) finished = primaryTask;
+                }
+
                 batchCancellation.Cancel();
-                return LyricResolutionResult.FromLyrics(primaryOutcome.Lyrics);
+                return LyricResolutionResult.FromLyrics(finished.Result.Lyrics);
             }
         }
 
@@ -486,6 +496,16 @@ public sealed class LyricResolutionCoordinator : ILyricResolutionCoordinator
 
         return LyricResolutionResult.FromLyrics(SelectBestOutcome(outcomes, trustOrder));
     }
+
+    /// <summary>How long a faster source's confident answer waits for the most trusted source.</summary>
+    private static readonly TimeSpan PrimaryHeadStart = TimeSpan.FromMilliseconds(500);
+
+    private static bool IsConfidentSynced(SourceOutcome outcome) =>
+        outcome.State == LyricSourceTerminalState.Succeeded &&
+        outcome.Lyrics is not null &&
+        outcome.Lyrics.Content.Format != LyricPayloadFormat.PlainText &&
+        TryGetIdentityScore(outcome.Lyrics, out var score) &&
+        score >= LyricMatchingPolicy.ImmediateAcceptanceScore;
 
     private static LyricResolutionResult SummarizeOutcomes(IReadOnlyList<SourceOutcome> outcomes)
     {

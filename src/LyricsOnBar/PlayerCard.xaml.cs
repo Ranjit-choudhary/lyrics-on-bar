@@ -104,7 +104,10 @@ public partial class PlayerCard : UserControl
     {
         _light = IsAppsLight();
         Card.Background = new SolidColorBrush(_light ? Color.FromArgb(0xFA, 0xFA, 0xFA, 0xFC) : Color.FromArgb(0xF8, 0x1F, 0x1F, 0x25));
-        Card.BorderBrush = new SolidColorBrush(_light ? Color.FromArgb(0x1E, 0, 0, 0) : Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
+        // Glass edge: a little brighter along the top, like light catching the rim.
+        Card.BorderBrush = _light
+            ? new SolidColorBrush(Color.FromArgb(0x1E, 0, 0, 0))
+            : new LinearGradientBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), 90);
         Foreground = new SolidColorBrush(_light ? Color.FromRgb(0x18, 0x18, 0x1C) : Color.FromRgb(0xF4, 0xF4, 0xF6));
         Resources["HoverFill"] = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF));
         Resources["PressFill"] = new SolidColorBrush(_light ? Color.FromArgb(0x24, 0, 0, 0) : Color.FromArgb(0x32, 0xFF, 0xFF, 0xFF));
@@ -112,12 +115,16 @@ public partial class PlayerCard : UserControl
         _accent = SettingsStore.Current.Accent == "album" && _tintColor is { } album ? AlbumAccent(album, _light) : Accent(_light);
         Resources["AccentFill"] = _accent;
         ProgressBack.Background = new SolidColorBrush(_light ? Color.FromArgb(0x20, 0, 0, 0) : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF));
-        ProgressFill.Background = _accent;
+        ProgressFill.Background = AccentGradient(_accent);
+        // Soft glow under the played part of the seek bar.
+        ProgressFill.Effect = _accent is SolidColorBrush glow
+            ? new System.Windows.Media.Effects.DropShadowEffect { Color = glow.Color, BlurRadius = 10, ShadowDepth = 0, Opacity = _light ? 0.35 : 0.7 }
+            : null;
         var hairline = new SolidColorBrush(_light ? Color.FromArgb(0x14, 0, 0, 0) : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
         LinesDivider.Background = hairline;
         HeroBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
         SeekTipBox.Background = new SolidColorBrush(_light ? Color.FromRgb(0xFF, 0xFF, 0xFF) : Color.FromRgb(0x2C, 0x2C, 0x33));
-        SeekTipBox.BorderBrush = Card.BorderBrush;
+        SeekTipBox.BorderBrush = new SolidColorBrush(_light ? Color.FromArgb(0x1E, 0, 0, 0) : Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
         SeekTipText.Foreground = Foreground;
         // Shade over the blurred cover: keeps text readable whatever the artwork.
         BackdropShade.Background = new SolidColorBrush(_light ? Color.FromArgb(0xC8, 0xFA, 0xFA, 0xFC) : Color.FromArgb(0xA8, 0x1A, 0x1A, 0x20));
@@ -440,7 +447,6 @@ public partial class PlayerCard : UserControl
 
     private void PlaceKnob() => PlaceFill();
 
-    // ---------- Playing animation: the wavy seek bar ----------
     /// <summary>Off in snapshots, so pictures show a still frame.</summary>
     public static bool AnimationsEnabled { get; set; } = true;
 
@@ -466,6 +472,14 @@ public partial class PlayerCard : UserControl
             _shownCover = playing.Cover;
             Cover.ImageSource = playing.Cover ?? FallbackCover.Value;
             BackdropBrush.ImageSource = playing.Cover ?? FallbackCover.Value;
+            if (IsLoaded && AnimationsEnabled && SettingsStore.Current.AnimateLines)
+            {
+                // New song: the cover fades in and settles instead of snapping.
+                var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                var time = new Duration(TimeSpan.FromMilliseconds(360));
+                CoverFrame.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.25, 1, time) { EasingFunction = ease });
+                Backdrop.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, _light ? 0.55 : 0.9, time) { EasingFunction = ease, FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
+            }
             ApplyTint(playing.Cover ?? FallbackCover.Value);
         }
 
@@ -539,7 +553,11 @@ public partial class PlayerCard : UserControl
             FontSize = size,
             FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = current ? _accent : Foreground
+            Foreground = current ? _accent : Foreground,
+            // The line being sung glows faintly in the accent colour.
+            Effect = current && !_light && _accent is SolidColorBrush glow
+                ? new System.Windows.Media.Effects.DropShadowEffect { Color = glow.Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.45 }
+                : null
         });
         if (!string.IsNullOrWhiteSpace(second))
         {
@@ -603,6 +621,17 @@ public partial class PlayerCard : UserControl
         var choice = AccentChoices.FirstOrDefault(c => c.Code == code);
         if (choice.Code is null) choice = AccentChoices[0];
         var brush = new SolidColorBrush(light ? choice.Light : choice.Dark);
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>The accent, a touch lighter at its start, for filled bars.</summary>
+    private static Brush AccentGradient(Brush accent)
+    {
+        if (accent is not SolidColorBrush solid) return accent;
+        var c = solid.Color;
+        var start = Color.FromRgb((byte)(c.R + (255 - c.R) * 0.35), (byte)(c.G + (255 - c.G) * 0.35), (byte)(c.B + (255 - c.B) * 0.35));
+        var brush = new LinearGradientBrush(start, c, 0);
         brush.Freeze();
         return brush;
     }

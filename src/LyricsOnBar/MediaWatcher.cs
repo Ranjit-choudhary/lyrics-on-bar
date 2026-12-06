@@ -36,7 +36,7 @@ public sealed record PlayerModes(bool? Shuffle, Windows.Media.MediaPlaybackAutoR
 
 /// <summary>
 /// Event-driven watcher over Windows' media sessions (the same source the volume flyout uses).
-/// Prefers Spotify, then other music apps, then browsers (YouTube). No polling of the player.
+/// Prefers Spotify, then other music apps; browsers are ignored. No polling of the player.
 /// </summary>
 public sealed class MediaWatcher : IDisposable
 {
@@ -197,13 +197,12 @@ public sealed class MediaWatcher : IDisposable
 
     private static MediaSession? PickSession(IReadOnlyList<MediaSession> sessions)
     {
-        var includeBrowsers = SettingsStore.Current.IncludeBrowsers;
+        // Browsers (YouTube and the like) are ignored: they play all kinds of videos, not just songs.
         return sessions
+            .Where(session => !IsBrowser(session.SourceAppUserModelId))
             .Select(session => (session, info: SafePlayback(session)))
-            .Where(x => includeBrowsers || !IsBrowser(x.session.SourceAppUserModelId))
             .OrderByDescending(x => x.info?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
             .ThenByDescending(x => IsSpotify(x.session.SourceAppUserModelId))
-            .ThenBy(x => IsBrowser(x.session.SourceAppUserModelId))
             .Select(x => x.session)
             .FirstOrDefault();
     }

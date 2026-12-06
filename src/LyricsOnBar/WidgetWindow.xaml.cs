@@ -226,7 +226,7 @@ public partial class WidgetWindow : Window
         Controls.Visibility = s.BarButtons || s.BarPrevButton ? Visibility.Visible : Visibility.Collapsed; // no gap when both are off
         PrevButton.Visibility = s.BarPrevButton ? Visibility.Visible : Visibility.Collapsed;
         NextButton.Foreground = PrevButton.Foreground = fg;
-        LineProgress.Fill = PlayerCard.Accent(WidgetWindow.IsTaskbarLight());
+        LineProgress.Fill = Glow(PlayerCard.Accent(WidgetWindow.IsTaskbarLight()));
         _showProgress = s.LineProgressStrip;
         LineProgress.Visibility = _showProgress ? Visibility.Visible : Visibility.Collapsed;
         UpdateSubVisibility();
@@ -283,8 +283,14 @@ public partial class WidgetWindow : Window
             if (!ReferenceEquals(cover, _shownCover))
             {
                 ResetWidth();
+                var crossfade = _shownCover is not null;
                 _shownCover = cover;
                 CoverBrush.ImageSource = cover;
+                if (crossfade && SettingsStore.Current.AnimateLines)
+                {
+                    CoverImage.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1, new Duration(TimeSpan.FromMilliseconds(320)))
+                    { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+                }
             }
 
             if (mainChanged || subChanged) FitWidth();
@@ -347,10 +353,23 @@ public partial class WidgetWindow : Window
 
     private void PlayLineChange()
     {
-        var duration = new Duration(TimeSpan.FromMilliseconds(220));
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        TextStack.BeginAnimation(OpacityProperty, new DoubleAnimation(0.15, 1, duration) { EasingFunction = ease });
-        TextShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, duration) { EasingFunction = ease });
+        // The new line rises into place and the second line follows a beat later.
+        var duration = new Duration(TimeSpan.FromMilliseconds(300));
+        var ease = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 5 };
+        TextStack.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        TextShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, duration) { EasingFunction = ease });
+        var later = TimeSpan.FromMilliseconds(70);
+        SubShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(5, 0, duration) { EasingFunction = ease, BeginTime = later, FillBehavior = FillBehavior.Stop });
+    }
+
+    /// <summary>The accent fading in from the left, so the progress strip reads as light rather than a flat bar.</summary>
+    private static Brush Glow(Brush accent)
+    {
+        if (accent is not SolidColorBrush solid) return accent;
+        var c = solid.Color;
+        var brush = new LinearGradientBrush(Color.FromArgb(0x55, c.R, c.G, c.B), c, 0);
+        brush.Freeze();
+        return brush;
     }
 
     public static bool IsTaskbarLight()
